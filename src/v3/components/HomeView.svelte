@@ -227,7 +227,7 @@
             : 'Welt 3 (Zehnerübergang)',
         desc:
           gameMode === 'mult'
-            ? 'Die 16 anspruchsvollsten Königsaufgaben der Reihen 6, 7, 8 und 9 (z. B. 7 × 8 = 56).'
+            ? 'Die 16 anspruchsvollsten Königsaufgaben der Reihen 6, 7, 8 und 9 (z. B. 7 · 8 = 56).'
             : 'Der Zehnerübergang (Zehnerstopp über die 10, z. B. 8 + 5 = 13).',
       };
     }

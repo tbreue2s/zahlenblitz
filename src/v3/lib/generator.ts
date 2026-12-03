@@ -162,56 +162,56 @@ export function selectTaskVariant(
 
 export function getMultiplicationStrategyHint(a: number, b: number, c: number): string {
   if (a === 1 || b === 1) {
-    return `💡 Kernaufgabe: Mal 1 bleibt immer die Zahl selbst (${a} × ${b} = ${c})!`;
+    return `💡 Kernaufgabe: Mal 1 bleibt immer die Zahl selbst (${a} · ${b} = ${c})!`;
   }
   if (a === 2 || b === 2) {
     const other = a === 2 ? b : a;
-    return `⚡ Kernaufgabe Verdoppeln: 2 × ${other} ist einfach das Doppelte (${other} + ${other} = ${c})!`;
+    return `⚡ Kernaufgabe Verdoppeln: 2 · ${other} ist einfach das Doppelte (${other} + ${other} = ${c})!`;
   }
   if (a === 5 || b === 5) {
     const other = a === 5 ? b : a;
-    return `⭐ Kernaufgabe: 5 × ${other} ist genau die Hälfte von 10 × ${other} (${other * 10} : 2 = ${c})!`;
+    return `⭐ Kernaufgabe: 5 · ${other} ist genau die Hälfte von 10 · ${other} (${other * 10} : 2 = ${c})!`;
   }
   if (a === 10 || b === 10) {
     const other = a === 10 ? b : a;
     return `🚀 Kernaufgabe: Mal 10 hängt einfach eine Null an (${other}0 = ${c})!`;
   }
   if (a === b) {
-    return `⚡ Quadratzahl: ${a} × ${a} = ${c} (lässt sich wie ein Quadrat merken!)`;
+    return `⚡ Quadratzahl: ${a} · ${a} = ${c} (lässt sich wie ein Quadrat merken!)`;
   }
 
   // 9er Aufgaben: Fast die Zehn!
   if (a === 9 || b === 9) {
     const other = a === 9 ? b : a;
-    return `💡 Trick (Fast die Zehn): Rechne erst 10 × ${other} = ${other * 10}, dann minus 1 × ${other} (${other * 10} − ${other} = ${c})!`;
+    return `💡 Trick (Fast die Zehn): Rechne erst 10 · ${other} = ${other * 10}, dann minus 1 · ${other} (${other * 10} − ${other} = ${c})!`;
   }
   // 6er Aufgaben: 5er-Nachbar!
   if (a === 6 || b === 6) {
     const other = a === 6 ? b : a;
-    return `💡 Trick (5er-Nachbar): Rechne erst 5 × ${other} = ${5 * other}, plus 1 × ${other} (${5 * other} + ${other} = ${c})!`;
+    return `💡 Trick (5er-Nachbar): Rechne erst 5 · ${other} = ${5 * other}, plus 1 · ${other} (${5 * other} + ${other} = ${c})!`;
   }
   // 7er Aufgaben: Kernaufgaben 5 + 2!
   if (a === 7 || b === 7) {
     const other = a === 7 ? b : a;
-    return `💡 Trick (5er + 2er Kernaufgabe): 5 × ${other} = ${5 * other} und 2 × ${other} = ${2 * other} zusammenzählen (${5 * other} + ${2 * other} = ${c})!`;
+    return `💡 Trick (5er + 2er Kernaufgabe): 5 · ${other} = ${5 * other} und 2 · ${other} = ${2 * other} zusammenzählen (${5 * other} + ${2 * other} = ${c})!`;
   }
   // 4er Aufgaben: Doppelt verdoppeln!
   if (a === 4 || b === 4) {
     const other = a === 4 ? b : a;
-    return `💡 Trick (Doppelt verdoppeln): Erst 2 × ${other} = ${2 * other}, dann noch einmal verdoppeln (${2 * other} + ${2 * other} = ${c})!`;
+    return `💡 Trick (Doppelt verdoppeln): Erst 2 · ${other} = ${2 * other}, dann noch einmal verdoppeln (${2 * other} + ${2 * other} = ${c})!`;
   }
   // 8er Aufgaben: 10er minus 2er!
   if (a === 8 || b === 8) {
     const other = a === 8 ? b : a;
-    return `💡 Trick: Rechne erst 10 × ${other} = ${other * 10}, minus 2 × ${other} (${other * 10} − ${2 * other} = ${c})!`;
+    return `💡 Trick: Rechne erst 10 · ${other} = ${other * 10}, minus 2 · ${other} (${other * 10} − ${2 * other} = ${c})!`;
   }
   // 3er Aufgaben: 2er + 1er!
   if (a === 3 || b === 3) {
     const other = a === 3 ? b : a;
-    return `💡 Trick: Erst 2 × ${other} = ${2 * other}, plus 1 × ${other} (${2 * other} + ${other} = ${c})!`;
+    return `💡 Trick: Erst 2 · ${other} = ${2 * other}, plus 1 · ${other} (${2 * other} + ${other} = ${c})!`;
   }
 
-  return `Tauschaufgabe: ${b} × ${a} = ${c}`;
+  return `Tauschaufgabe: ${b} · ${a} = ${c}`;
 }
 
 function getAdditionHint(a: number, b: number, c: number): string {
@@ -252,13 +252,13 @@ export function formatEquationPartsV3(
     switch (variant as MultVariant) {
       case 'mult':
         return {
-          left: `${a} × ${b} =`,
+          left: `${a} · ${b} =`,
           right: '',
           solution: c,
-          prompt: `${a} × ${b} = ?`,
+          prompt: `${a} · ${b} = ?`,
           variant,
           typeBadge: `${b}er-Reihe · Malnehmen`,
-          fullEquationWithSolution: `${a} × ${b} = ${c}`,
+          fullEquationWithSolution: `${a} · ${b} = ${c}`,
           hintText: multStrategy,
           strategyHint: multStrategy,
         };
@@ -271,32 +271,32 @@ export function formatEquationPartsV3(
           variant,
           typeBadge: `${b}er-Reihe · Umkehraufgabe`,
           fullEquationWithSolution: `${c} : ${b} = ${a}`,
-          hintText: `🔄 Umkehrtrick: Denn ${a} × ${b} = ${c}`,
+          hintText: `🔄 Umkehrtrick: Denn ${a} · ${b} = ${c}`,
           strategyHint: `Umkehraufgabe: Welche Zahl mal ${b} ergibt ${c}? (${multStrategy})`,
         };
       case 'gap_mult_b':
         return {
-          left: `${a} ×`,
+          left: `${a} ·`,
           right: `= ${c}`,
           solution: b,
-          prompt: `${a} × ? = ${c}`,
+          prompt: `${a} · ? = ${c}`,
           variant,
           typeBadge: `${b}er-Reihe · Lücke`,
-          fullEquationWithSolution: `${a} × ${b} = ${c}`,
+          fullEquationWithSolution: `${a} · ${b} = ${c}`,
           hintText: `Überlege: ${a} mal wie viel ergibt ${c}?`,
-          strategyHint: `Lücken-Strategie: ${a} × ${b} = ${c}. ${multStrategy}`,
+          strategyHint: `Lücken-Strategie: ${a} · ${b} = ${c}. ${multStrategy}`,
         };
       case 'gap_mult_a':
         return {
           left: '',
-          right: `× ${b} = ${c}`,
+          right: `· ${b} = ${c}`,
           solution: a,
-          prompt: `? × ${b} = ${c}`,
+          prompt: `? · ${b} = ${c}`,
           variant,
           typeBadge: `${b}er-Reihe · Lücke`,
-          fullEquationWithSolution: `${a} × ${b} = ${c}`,
+          fullEquationWithSolution: `${a} · ${b} = ${c}`,
           hintText: `Überlege: Wie viel mal ${b} ergibt ${c}?`,
-          strategyHint: `Lücken-Strategie: ${a} × ${b} = ${c}. ${multStrategy}`,
+          strategyHint: `Lücken-Strategie: ${a} · ${b} = ${c}. ${multStrategy}`,
         };
       case 'gap_div_c':
         return {
@@ -307,8 +307,8 @@ export function formatEquationPartsV3(
           variant,
           typeBadge: `${b}er-Reihe · Geteilt-Lücke`,
           fullEquationWithSolution: `${c} : ${b} = ${a}`,
-          hintText: `🔄 Umkehrtrick: Rechne einfach ${a} × ${b} = ${c}`,
-          strategyHint: `Multipliziere einfach das Ergebnis mit dem Teiler: ${a} × ${b} = ${c}`,
+          hintText: `🔄 Umkehrtrick: Rechne einfach ${a} · ${b} = ${c}`,
+          strategyHint: `Multipliziere einfach das Ergebnis mit dem Teiler: ${a} · ${b} = ${c}`,
         };
       case 'gap_div_a':
         return {
@@ -319,7 +319,7 @@ export function formatEquationPartsV3(
           variant,
           typeBadge: `${b}er-Reihe · Geteilt-Lücke`,
           fullEquationWithSolution: `${c} : ${b} = ${a}`,
-          hintText: `🔄 Umkehrtrick: Denn ${a} × ${b} = ${c}`,
+          hintText: `🔄 Umkehrtrick: Denn ${a} · ${b} = ${c}`,
           strategyHint: `Überlege: Durch welche Zahl muss man ${c} teilen, um ${a} zu erhalten? (${b})`,
         };
     }

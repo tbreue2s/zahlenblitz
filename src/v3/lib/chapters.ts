@@ -92,9 +92,9 @@ export function getWorldChaptersV3(
         '🏝️',
         'Reihen 1, 2, 5, 10 (64 Fakten)',
         facts.filter((f) => getFactWorld(f) === 1),
-        'Kernreihen malnehmen (z. B. 2 × 5)',
+        'Kernreihen malnehmen (z. B. 2 · 5)',
         'Umkehraufgaben geteilt (z. B. 10 : 2)',
-        'Lückenaufgaben (z. B. 2 × ? = 10)'
+        'Lückenaufgaben (z. B. 2 · ? = 10)'
       ),
       buildMultChapterV3(
         'mult_2',
@@ -102,9 +102,9 @@ export function getWorldChaptersV3(
         '🌋',
         'Reihen 3 & 4 (20 Fakten)',
         facts.filter((f) => getFactWorld(f) === 2),
-        'Reihen 3 & 4 malnehmen (z. B. 3 × 7, 4 × 8)',
+        'Reihen 3 & 4 malnehmen (z. B. 3 · 7, 4 · 8)',
         'Umkehraufgaben geteilt (z. B. 28 : 4)',
-        'Lückenaufgaben (z. B. 4 × ? = 28)'
+        'Lückenaufgaben (z. B. 4 · ? = 28)'
       ),
       buildMultChapterV3(
         'mult_3',
@@ -112,9 +112,9 @@ export function getWorldChaptersV3(
         '🏰',
         'Königsaufgaben 6, 7, 8, 9 (16 Fakten)',
         facts.filter((f) => getFactWorld(f) === 3),
-        'Königsreihen malnehmen (z. B. 7 × 8)',
+        'Königsreihen malnehmen (z. B. 7 · 8)',
         'Schwere Geteiltaufgaben (z. B. 56 : 7)',
-        'Meister-Lücken (z. B. 7 × ? = 56)'
+        'Meister-Lücken (z. B. 7 · ? = 56)'
       ),
     ];
   }

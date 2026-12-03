@@ -138,7 +138,7 @@
         aria-label="Auswahl aufheben"
         class="aspect-square rounded-[8px] bg-[#0a6cff] dark:bg-[#4c9aff] dark:text-[#00112b] text-white flex items-center justify-center text-[10px] sm:text-xs font-black border-none cursor-pointer hover:bg-[#2b7fff] transition"
       >
-        {gameMode === 'mult' ? '×' : '+'}
+        {gameMode === 'mult' ? '·' : '+'}
       </button>
 
       <!-- Spalten-Header oben (b = 1..10) -->
@@ -233,7 +233,7 @@
                 ? 'bg-[#e8f0ff] dark:bg-slate-700 text-[#0f1115] dark:text-white'
                 : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 ring-1 ring-inset ring-black/[0.07] dark:ring-white/[0.06] hover:bg-slate-200 dark:hover:bg-slate-700'
             }"
-            title="{a} {gameMode === 'mult' ? '×' : '+'} {b} = {fact?.c} ({locked ? 'Gesperrt' : `${vis.badge} ${vis.label}`})"
+            title="{a} {gameMode === 'mult' ? '·' : '+'} {b} = {fact?.c} ({locked ? 'Gesperrt' : `${vis.badge} ${vis.label}`})"
             aria-label="{a} {gameMode === 'mult' ? 'mal' : 'plus'} {b} ist {fact?.c}"
           >
             {#if locked}
@@ -261,7 +261,7 @@
     <div class="mt-2.5 p-2.5 sm:p-3 bg-[#e8f0ff] dark:bg-[#4c9aff]/15 rounded-2xl border border-[#0a6cff]/25 dark:border-[#4c9aff]/30 flex items-center justify-between gap-2 animate-fade-in shadow-2xs">
       <div class="truncate">
         <div class="text-xs sm:text-sm font-black text-[#0f1115] dark:text-white flex items-center gap-1.5">
-          <span>{selectedFact.a} {selectedFact.mode === 'mult' ? '×' : '+'} {selectedFact.b} = {selectedFact.c}</span>
+          <span>{selectedFact.a} {selectedFact.mode === 'mult' ? '·' : '+'} {selectedFact.b} = {selectedFact.c}</span>
           {#if vis.hasCrown}
             <span>👑</span>
           {:else if vis.level === 'green_step3'}
@@ -348,7 +348,7 @@
           {getWorldTitle(w)} - Noch gesperrt
         </h3>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 m-0 leading-relaxed">
-          Diese Aufgabe ({lockedPromptFact.a} {gameMode === 'mult' ? '×' : '+'} {lockedPromptFact.b}) ist eine Aufgabe aus Welt 2 oder Welt 3.
+          Diese Aufgabe ({lockedPromptFact.a} {gameMode === 'mult' ? '·' : '+'} {lockedPromptFact.b}) ist eine Aufgabe aus Welt 2 oder Welt 3.
         </p>
       </div>
       <button

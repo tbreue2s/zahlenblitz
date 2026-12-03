@@ -23,7 +23,7 @@
   }
 
   function generateChallenge(): GateChallenge {
-    // Zweistellige Multiplikationsaufgabe für Erwachsene (z. B. 17 × 4 = 68)
+    // Zweistellige Multiplikationsaufgabe für Erwachsene (z. B. 17 · 4 = 68)
     // Grundschüler bis Klasse 3 beherrschen nur das 1x1 bis 10x10.
     const tensList = [14, 16, 17, 18, 19, 23, 24, 26, 27];
     const multList = [3, 4, 6, 7];
@@ -31,7 +31,7 @@
     const b = multList[Math.floor(Math.random() * multList.length)];
     return {
       question: 'Nur für Erwachsene: Löse die Rechenaufgabe:',
-      task: `${a} × ${b} =`,
+      task: `${a} · ${b} =`,
       solution: a * b,
     };
   }
