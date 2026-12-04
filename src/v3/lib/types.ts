@@ -2,6 +2,7 @@ export type GameMode = 'mult' | 'plusminus';
 
 export type OperationKind = 'base' | 'inverse' | 'gap';
 export type PracticeOperation = 'base' | 'inverse' | 'mix' | 'gap' | OperationKind[];
+export type PracticeStyle = 'direct' | 'derive';
 export type WorldNumber = 1 | 2 | 3;
 export type PracticeWorldScope = 1 | 2 | 3 | 'all' | WorldNumber[];
 
@@ -90,6 +91,7 @@ export interface UserStatsV3 {
   sessionSize: number;                      // Standard: 10 (kindgerechte Rundenlänge)
   blitzHighscore?: number;                  // Bester 60s-Blitz-Score
   practiceOperation?: PracticeOperation;    // Standard: 'base' (➕ Plus / ✖️ Mal)
+  practiceStyle?: PracticeStyle;            // Standard: 'direct' ('derive' = Kernaufgaben-Herleitung in Welt 2/3)
   practiceWorldScope?: PracticeWorldScope;  // Standard: 1 (bzw. 'all' bei freeWorldChoice)
   acknowledgedUnlockedWorld?: number;       // Höchste bereits gefeierte/bestätigte freigeschaltete Welt (1..3)
 }

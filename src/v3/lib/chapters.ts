@@ -1,4 +1,5 @@
 import { selectTaskVariant } from './generator';
+import { isKernaufgabeFactor } from './montessori';
 import { getFactMastery, getFactVisualStatus } from './sm2';
 import type {
   FactFamily,
@@ -516,4 +517,33 @@ export function buildChapterSessionQueueV3(
     fact,
     variant: selectTaskVariant(fact, operation),
   }));
+}
+
+/**
+ * Erstellt eine Herleiten-Session (Standard: 5 Aufgaben) ausschließlich mit
+ * Nicht-Kernaufgaben (3, 4, 6, 7, 8, 9), damit Kinder Zerlegungen aus Kernaufgaben üben.
+ */
+export function buildDeriveSessionQueueV3(
+  scopedFacts: FactFamily[],
+  sessionSize = 5
+): FactFamily[] {
+  const multFacts = scopedFacts.filter((f) => f.mode === 'mult');
+  let candidates = multFacts.filter(
+    (f) => !isKernaufgabeFactor(f.a) && !isKernaufgabeFactor(f.b)
+  );
+  if (candidates.length === 0) {
+    candidates = multFacts.filter((f) => !isKernaufgabeFactor(f.a));
+  }
+  if (candidates.length === 0) {
+    candidates = multFacts;
+  }
+
+  const freshOrWeak = candidates
+    .filter((f) => f.totalAttempts === 0 || f.repetitions === 0)
+    .sort(() => Math.random() - 0.5);
+  const practiced = candidates
+    .filter((f) => f.totalAttempts > 0 && f.repetitions > 0)
+    .sort(() => Math.random() - 0.5);
+
+  return [...freshOrWeak, ...practiced].slice(0, Math.min(sessionSize, candidates.length));
 }

@@ -20,6 +20,7 @@
     GameMode,
     OperationKind,
     PracticeOperation,
+    PracticeStyle,
     PracticeWorldScope,
     UserProfileV3,
     UserStatsV3,
@@ -40,11 +41,13 @@
     timeFeedbackEnabled?: boolean;
     highlightStars?: boolean;
     practiceOperation?: PracticeOperation;
+    practiceStyle?: PracticeStyle;
     effectiveWorldScope?: PracticeWorldScope;
     unlockedWorldCount?: number;
     onAcknowledgeStars?: () => void;
     onSwitchGameMode: (mode: GameMode) => void;
     onSelectOperation?: (op: PracticeOperation) => void;
+    onSelectPracticeStyle?: (style: PracticeStyle) => void;
     onSelectWorldScope?: (scope: PracticeWorldScope) => void;
     onAcknowledgeWorldUnlock?: (worldNum: number) => void;
     onSelectProfile: (id: string) => void;
@@ -56,6 +59,7 @@
     onStartChapterSession: (chapter: WorldChapterV3) => void;
     onStartRowSession?: (rowNumber: number) => void;
     onPracticeFact: (fact: FactFamily) => void;
+    onDeriveFact?: (fact: FactFamily) => void;
     onOpenUsers: () => void;
     onOpenLegal: () => void;
     onSaveStickers?: (
@@ -77,11 +81,13 @@
     timeFeedbackEnabled = true,
     highlightStars = false,
     practiceOperation = 'base',
+    practiceStyle = 'direct',
     effectiveWorldScope = 1,
     unlockedWorldCount = 1,
     onAcknowledgeStars,
     onSwitchGameMode,
     onSelectOperation,
+    onSelectPracticeStyle,
     onSelectWorldScope,
     onAcknowledgeWorldUnlock,
     onSelectProfile,
@@ -93,6 +99,7 @@
     onStartChapterSession,
     onStartRowSession,
     onPracticeFact,
+    onDeriveFact,
     onOpenUsers,
     onOpenLegal,
     onSaveStickers,
@@ -257,6 +264,12 @@
   let activeOperationSummary = $derived(
     formatPracticeOperationsLabel(practiceOperation, gameMode, false)
   );
+
+  let supportsDeriveMode = $derived(
+    gameMode === 'mult' && !isPreviewLockedWorld && activeWorlds.some((w) => w >= 2)
+  );
+  let isDeriveActive = $derived(supportsDeriveMode && practiceStyle === 'derive');
+  let dailyTaskCount = $derived(isDeriveActive ? Math.min(5, stats.sessionSize) : stats.sessionSize);
 
   function handleWeakSpotsClick() {
     if (weakSpotCount > 0) {
@@ -440,18 +453,47 @@
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onclick={() => {
-            playKeyTap(soundEnabled);
-            lockedWorldNotice = null;
-            onSelectWorldScope?.(unlockedWorldCount as 2 | 3);
-            onAcknowledgeWorldUnlock?.(unlockedWorldCount);
-          }}
-          class="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black border-none cursor-pointer shadow-xs transition active:scale-[0.98]"
-        >
-          🚀 Zu Welt {unlockedWorldCount} wechseln
-        </button>
+        {#if gameMode === 'mult'}
+          <button
+            type="button"
+            onclick={() => {
+              playKeyTap(soundEnabled);
+              lockedWorldNotice = null;
+              onSelectPracticeStyle?.('derive');
+              onSelectWorldScope?.(unlockedWorldCount as 2 | 3);
+              onAcknowledgeWorldUnlock?.(unlockedWorldCount);
+            }}
+            class="flex-1 min-w-[170px] py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black border-none cursor-pointer shadow-xs transition active:scale-[0.98]"
+          >
+            👑 Welt {unlockedWorldCount} zuerst herleiten
+          </button>
+          <button
+            type="button"
+            onclick={() => {
+              playKeyTap(soundEnabled);
+              lockedWorldNotice = null;
+              onSelectPracticeStyle?.('direct');
+              onSelectWorldScope?.(unlockedWorldCount as 2 | 3);
+              onAcknowledgeWorldUnlock?.(unlockedWorldCount);
+            }}
+            class="py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-800 hover:bg-white dark:hover:bg-slate-700 text-emerald-900 dark:text-emerald-200 text-xs font-extrabold border border-emerald-300/70 dark:border-emerald-700 cursor-pointer transition"
+          >
+            ⚡ Direkt starten
+          </button>
+        {:else}
+          <button
+            type="button"
+            onclick={() => {
+              playKeyTap(soundEnabled);
+              lockedWorldNotice = null;
+              onSelectWorldScope?.(unlockedWorldCount as 2 | 3);
+              onAcknowledgeWorldUnlock?.(unlockedWorldCount);
+            }}
+            class="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black border-none cursor-pointer shadow-xs transition active:scale-[0.98]"
+          >
+            🚀 Zu Welt {unlockedWorldCount} wechseln
+          </button>
+        {/if}
         <button
           type="button"
           onclick={() => {
@@ -482,15 +524,15 @@
     </div>
 
     <h2 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight whitespace-nowrap text-[#0f1115] dark:text-white mt-3.5 mb-0">
-      {stats.sessionSize} Aufgaben für heute
+      {isDeriveActive ? `${dailyTaskCount} Aufgaben herleiten` : `${dailyTaskCount} Aufgaben für heute`}
     </h2>
     <p class="text-[13px] text-[#6b7280] dark:text-[#98989f] font-semibold mt-1 mb-0">
-      {activeWorldSummary} · {activeOperationSummary}
+      {activeWorldSummary} · {isDeriveActive ? 'Erst herleiten (ohne Tempo)' : activeOperationSummary}
     </p>
 
     <!-- 1. Rechenart-Auswahl (3 frei kombinierbare Toggle-Tiles) -->
     <div class="mt-3.5 space-y-2">
-      <div class="grid grid-cols-3 gap-2" role="group" aria-label="Rechenarten kombinieren">
+      <div class="grid grid-cols-3 gap-2 transition-opacity {isDeriveActive ? 'opacity-45 pointer-events-none' : ''}" role="group" aria-label="Rechenarten kombinieren">
         {#each operationOptions as opt (opt.id)}
           {@const isSelectedOp = activeOps.includes(opt.id)}
           <button
@@ -562,11 +604,60 @@
         </div>
       {/if}
 
+      {#if supportsDeriveMode}
+        <!-- Kontext-Umschalter für Welt 2 & 3: Erst herleiten (ohne Tempo) vs. Direkt rechnen -->
+        <div
+          class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#f6f7f9] dark:bg-white/[0.06] border border-black/[0.05] dark:border-white/[0.07] animate-fade-in"
+          role="group"
+          aria-label="Lernweg für Welt 2 und 3 wählen"
+        >
+          <button
+            type="button"
+            onclick={() => {
+              playKeyTap(soundEnabled);
+              onSelectPracticeStyle?.('derive');
+            }}
+            aria-pressed={practiceStyle === 'derive'}
+            class="py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold transition cursor-pointer border-none flex items-center justify-center gap-1.5 {
+              practiceStyle === 'derive'
+                ? 'bg-amber-400 text-amber-950 shadow-2xs'
+                : 'bg-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white'
+            }"
+          >
+            <span>👑</span>
+            <span>Erst herleiten</span>
+          </button>
+          <button
+            type="button"
+            onclick={() => {
+              playKeyTap(soundEnabled);
+              onSelectPracticeStyle?.('direct');
+            }}
+            aria-pressed={practiceStyle === 'direct'}
+            class="py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold transition cursor-pointer border-none flex items-center justify-center gap-1.5 {
+              practiceStyle === 'direct'
+                ? 'bg-[#0a6cff] dark:bg-[#4c9aff] text-white dark:text-[#00112b] shadow-2xs'
+                : 'bg-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white'
+            }"
+          >
+            <span>⚡</span>
+            <span>Direkt rechnen</span>
+          </button>
+        </div>
+      {/if}
+
       <!-- Didaktische Beschreibung der ausgewählten (oder vorgewählten) Welt(en) -->
-      <div class="text-[11px] leading-relaxed text-[#4b5563] dark:text-slate-300 bg-[#f6f7f9] dark:bg-white/[0.05] p-2.5 rounded-2xl border border-black/[0.05] dark:border-white/[0.07] flex items-center gap-2 animate-fade-in">
-        <span class="text-base shrink-0">{worldInfo.icon}</span>
-        <span><strong>{worldInfo.title}:</strong> {worldInfo.desc}</span>
-      </div>
+      {#if isDeriveActive}
+        <div class="text-[11px] leading-relaxed text-amber-950 dark:text-amber-200 bg-amber-50/80 dark:bg-amber-950/30 p-2.5 rounded-2xl border border-amber-300/60 dark:border-amber-700/50 flex items-center gap-2 animate-fade-in">
+          <span class="text-base shrink-0">👑</span>
+          <span><strong>Kernaufgaben-Herleitung:</strong> Zerlege Aufgaben aus Welt 2 &amp; 3 zuerst in bekannte Kernaufgaben (1, 2, 5, 10) – ganz ohne Zeitdruck.</span>
+        </div>
+      {:else}
+        <div class="text-[11px] leading-relaxed text-[#4b5563] dark:text-slate-300 bg-[#f6f7f9] dark:bg-white/[0.05] p-2.5 rounded-2xl border border-black/[0.05] dark:border-white/[0.07] flex items-center gap-2 animate-fade-in">
+          <span class="text-base shrink-0">{worldInfo.icon}</span>
+          <span><strong>{worldInfo.title}:</strong> {worldInfo.desc}</span>
+        </div>
+      {/if}
     </div>
 
     <button
@@ -593,6 +684,7 @@
     practiceWorldScope={displayedWorldScope}
     freeWorldChoice={activeProfile.freeWorldChoice ?? false}
     onPracticeFact={onPracticeFact}
+    onDeriveFact={onDeriveFact}
     onStartChapterSession={onStartChapterSession}
     onStartRowSession={onStartRowSession}
   />

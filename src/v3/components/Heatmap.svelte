@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getFactVisualStatus } from '../lib/sm2';
   import { formatPracticeOperationsLabel } from '../lib/generator';
+  import { isKernaufgabeFactor } from '../lib/montessori';
   import {
     getAccessibleFactsPoolV3,
     getFactWorld,
@@ -23,6 +24,7 @@
     practiceOperation?: PracticeOperation;
     practiceWorldScope?: PracticeWorldScope;
     onPracticeFact?: (fact: FactFamily) => void;
+    onDeriveFact?: (fact: FactFamily) => void;
     onStartChapterSession?: (chapter: WorldChapterV3) => void;
     onStartRowSession?: (rowNumber: number) => void;
   }
@@ -34,6 +36,7 @@
     practiceOperation = 'base',
     practiceWorldScope = 1,
     onPracticeFact,
+    onDeriveFact,
     onStartChapterSession,
     onStartRowSession,
   }: Props = $props();
@@ -279,19 +282,34 @@
             <span>{vis.label}</span> · <span>{vis.shortDesc}</span>
           </div>
         </div>
-        {#if onPracticeFact}
-          <button
-            type="button"
-            onclick={() => {
-              const f = selectedFact;
-              selectedFact = null;
-              if (f) onPracticeFact(f);
-            }}
-            class="shrink-0 px-3 py-1.5 rounded-xl bg-[#0a6cff] hover:bg-[#2b7fff] dark:bg-[#4c9aff] dark:hover:bg-[#6aaeff] dark:text-[#00112b] text-white text-xs font-black border-none cursor-pointer shadow-xs transition"
-          >
-            🎯 Gezielt üben ({opLabel}) →
-          </button>
-        {/if}
+        <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+          {#if onDeriveFact && selectedFact.mode === 'mult' && !isKernaufgabeFactor(selectedFact.a) && !isKernaufgabeFactor(selectedFact.b)}
+            <button
+              type="button"
+              onclick={() => {
+                const f = selectedFact;
+                selectedFact = null;
+                if (f) onDeriveFact(f);
+              }}
+              class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 text-xs font-black border-none cursor-pointer shadow-xs transition"
+            >
+              👑 Herleiten
+            </button>
+          {/if}
+          {#if onPracticeFact}
+            <button
+              type="button"
+              onclick={() => {
+                const f = selectedFact;
+                selectedFact = null;
+                if (f) onPracticeFact(f);
+              }}
+              class="shrink-0 px-3 py-1.5 rounded-xl bg-[#0a6cff] hover:bg-[#2b7fff] dark:bg-[#4c9aff] dark:hover:bg-[#6aaeff] dark:text-[#00112b] text-white text-xs font-black border-none cursor-pointer shadow-xs transition"
+            >
+              🎯 Gezielt üben ({opLabel}) →
+            </button>
+          {/if}
+        </div>
       </div>
 
       <!-- Montessori-Perlen-Grafik -->

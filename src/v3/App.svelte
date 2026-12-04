@@ -3,8 +3,10 @@
   import { playKeyTap } from './lib/audio';
   import {
     buildChapterSessionQueueV3,
+    buildDeriveSessionQueueV3,
     getScopedFactsV3,
     getWorldChaptersV3,
+    normalizeWorldScope,
     type QueuedTaskV3,
     type WorldChapterV3,
   } from './lib/chapters';
@@ -24,20 +26,24 @@
     FactFamily,
     GameMode,
     PracticeOperation,
+    PracticeStyle,
     PracticeWorldScope,
     UserProfileV3,
     UserStatsV3,
   } from './lib/types';
   import HomeView from './components/HomeView.svelte';
   import PracticeView from './components/PracticeView.svelte';
+  import DerivePracticeView from './components/DerivePracticeView.svelte';
   import BlitzChallengeView from './components/BlitzChallengeView.svelte';
   import UserModal from './components/UserModal.svelte';
   import OnboardingModal from './components/OnboardingModal.svelte';
   import LegalView from '../components/LegalView.svelte';
 
-  type Screen = 'home' | 'practice' | 'users' | 'legal' | 'blitz';
+  type Screen = 'home' | 'practice' | 'derive' | 'users' | 'legal' | 'blitz';
   type LastSessionSpec =
     | { type: 'daily' }
+    | { type: 'deriveDaily' }
+    | { type: 'deriveFact'; factId: string }
     | { type: 'weakSpots' }
     | { type: 'chapter'; chapterId: string }
     | { type: 'row'; rowNumber: number }
@@ -50,6 +56,7 @@
   let showOnboarding = $state(checkNeedsOnboardingV3(loaded.profiles));
 
   let activeSessionQueue = $state<QueuedTaskV3[]>([]);
+  let activeDeriveFacts = $state<FactFamily[]>([]);
   let sessionRunId = $state(0);
   let lastSessionSpec = $state<LastSessionSpec>({ type: 'daily' });
   let highlightStars = $state(false);
@@ -67,6 +74,9 @@
   let practiceOperation = $derived<PracticeOperation>(
     stats.practiceOperation ?? 'base'
   );
+  let practiceStyle = $derived<PracticeStyle>(
+    stats.practiceStyle ?? 'direct'
+  );
   let scopedPool = $derived(
     getScopedFactsV3(
       facts,
@@ -78,6 +88,18 @@
   let effectiveWorldScope = $derived<PracticeWorldScope>(scopedPool.effectiveScope);
   let scopedFacts = $derived<FactFamily[]>(scopedPool.scopedFacts);
   let unlockedWorldCount = $derived<number>(scopedPool.unlockedWorldCount);
+  let activeWorldsList = $derived(
+    normalizeWorldScope(
+      effectiveWorldScope,
+      unlockedWorldCount,
+      activeProfile.freeWorldChoice ?? false
+    )
+  );
+  let isDeriveDailyMode = $derived(
+    gameMode === 'mult' &&
+      practiceStyle === 'derive' &&
+      activeWorldsList.some((w) => w >= 2)
+  );
 
   function persistAll(nextProfiles: UserProfileV3[], nextActiveId: string) {
     profiles = nextProfiles;
@@ -139,6 +161,13 @@
     }));
   }
 
+  function handleSelectPracticeStyle(nextStyle: PracticeStyle) {
+    updateActiveModeStats((mStats) => ({
+      ...mStats,
+      practiceStyle: nextStyle,
+    }));
+  }
+
   function handleSelectWorldScope(nextScope: PracticeWorldScope) {
     updateActiveModeStats((mStats) => ({
       ...mStats,
@@ -169,7 +198,24 @@
     currentScreen = 'practice';
   }
 
+  function startDeriveSession(deriveFacts: FactFamily[], spec: LastSessionSpec) {
+    activeDeriveFacts = deriveFacts;
+    lastSessionSpec = spec;
+    sessionRunId += 1;
+    currentScreen = 'derive';
+  }
+
   function handleStartDailySession() {
+    if (isDeriveDailyMode) {
+      const deriveFacts = buildDeriveSessionQueueV3(
+        scopedFacts,
+        Math.min(5, stats.sessionSize)
+      );
+      if (deriveFacts.length > 0) {
+        startDeriveSession(deriveFacts, { type: 'deriveDaily' });
+        return;
+      }
+    }
     startPracticeQueue(
       buildDailySessionQueueV3(
         facts,
@@ -291,8 +337,42 @@
     );
   }
 
+  function handleDeriveFact(fact: FactFamily) {
+    startDeriveSession([fact], { type: 'deriveFact', factId: fact.id });
+  }
+
+  function handleDeriveTaskCompleted(starsEarned: number) {
+    if (activeProfile.isDefault) return;
+    if (starsEarned > 0) {
+      highlightStars = true;
+    }
+    updateActiveProfile((prof) => {
+      const withStreak = registerDailyPracticeV3(prof.multStats);
+      return {
+        ...prof,
+        multStats: {
+          ...withStreak,
+          stars: withStreak.stars + starsEarned,
+        },
+      };
+    });
+  }
+
   function handleRestartPracticeSession() {
     switch (lastSessionSpec.type) {
+      case 'deriveDaily':
+        startDeriveSession(
+          buildDeriveSessionQueueV3(scopedFacts, Math.min(5, stats.sessionSize)),
+          { type: 'deriveDaily' }
+        );
+        break;
+      case 'deriveFact': {
+        const factId = lastSessionSpec.factId;
+        const fact = facts.find((f) => f.id === factId);
+        if (fact) handleDeriveFact(fact);
+        else handleStartDailySession();
+        break;
+      }
       case 'weakSpots':
         handleStartWeakSpots();
         break;
@@ -484,11 +564,13 @@
       {timeFeedbackEnabled}
       {highlightStars}
       {practiceOperation}
+      {practiceStyle}
       {effectiveWorldScope}
       {unlockedWorldCount}
       onAcknowledgeStars={() => (highlightStars = false)}
       onSwitchGameMode={handleSwitchGameMode}
       onSelectOperation={handleSelectOperation}
+      onSelectPracticeStyle={handleSelectPracticeStyle}
       onSelectWorldScope={handleSelectWorldScope}
       onAcknowledgeWorldUnlock={handleAcknowledgeWorldUnlock}
       onSelectProfile={handleSelectProfile}
@@ -500,6 +582,7 @@
       onStartChapterSession={handleStartChapterSession}
       onStartRowSession={handleStartRowSession}
       onPracticeFact={handlePracticeFact}
+      onDeriveFact={handleDeriveFact}
       onOpenUsers={() => (currentScreen = 'users')}
       onOpenLegal={() => (currentScreen = 'legal')}
       onSaveStickers={handleSaveStickers}
@@ -513,6 +596,22 @@
         {timeFeedbackEnabled}
         onToggleTimeFeedback={handleToggleTimeFeedback}
         onFactEvaluated={handleFactEvaluated}
+        onFinishSession={(completed) => {
+          if (completed) {
+            highlightStars = true;
+          }
+          currentScreen = 'home';
+        }}
+        onRestartSession={handleRestartPracticeSession}
+      />
+    {/key}
+  {:else if currentScreen === 'derive'}
+    {#key sessionRunId}
+      <DerivePracticeView
+        initialFacts={activeDeriveFacts}
+        soundEnabled={stats.soundEnabled}
+        onToggleSound={handleToggleSound}
+        onTaskCompleted={handleDeriveTaskCompleted}
         onFinishSession={(completed) => {
           if (completed) {
             highlightStars = true;

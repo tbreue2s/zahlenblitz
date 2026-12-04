@@ -11,11 +11,17 @@ import {
 } from '../src/v3/lib/generator';
 import {
   buildChapterSessionQueueV3,
+  buildDeriveSessionQueueV3,
   getAccessibleFactsPoolV3,
   getFactWorld,
   getWorldChaptersV3,
 } from '../src/v3/lib/chapters';
 import { applySM2ToFact, evaluateResponseQuality, getFactVisualStatus, isDigitReversal } from '../src/v3/lib/sm2';
+import {
+  evaluateKernaufgabenDerivation,
+  getKernaufgabenDecomposition,
+  isKernaufgabeFactor,
+} from '../src/v3/lib/montessori';
 import type { FactFamily } from '../src/v3/lib/types';
 
 console.log('=== START DIDACTIC TESTS V3 ===');
@@ -512,5 +518,176 @@ assert.strictEqual(visWrongHard.hasCrown, false);
 assert.strictEqual(visWrongHard.badge, '🚨');
 
 console.log('✓ Test 7 bestanden: 3 Grün-Stufen, 2 Rot-Stufen und Langzeit-Krone berechnen präzise.');
+
+// --- TEST 8: Montessori Kernaufgaben-Zerlegung ---
+for (const core of [1, 2, 5, 10]) {
+  assert.strictEqual(isKernaufgabeFactor(core), true, `${core} muss Kernaufgabe sein`);
+  assert.strictEqual(getKernaufgabenDecomposition(core, 4), null, `Kernaufgabe ${core}·4 benötigt keine Zerlegung`);
+}
+
+// Beispiel 1: 6 · 3 = 5 · 3 + 1 · 3 = 15 + 3 = 18
+const d6x3 = getKernaufgabenDecomposition(6, 3);
+assert.deepStrictEqual(d6x3, {
+  op: '+',
+  firstFactor: 5,
+  secondFactor: 1,
+  firstProduct: 15,
+  secondProduct: 3,
+  totalProduct: 18,
+});
+
+// Beispiel 2: 8 · 4 = 10 · 4 - 2 · 4 = 40 - 8 = 32
+const d8x4 = getKernaufgabenDecomposition(8, 4);
+assert.deepStrictEqual(d8x4, {
+  op: '-',
+  firstFactor: 10,
+  secondFactor: 2,
+  firstProduct: 40,
+  secondProduct: 8,
+  totalProduct: 32,
+});
+
+// Alle Nicht-Kernaufgaben (3, 4, 6, 7, 8, 9) × (1..10) prüfen
+for (const a of [3, 4, 6, 7, 8, 9]) {
+  for (let b = 1; b <= 10; b++) {
+    const decomp = getKernaufgabenDecomposition(a, b);
+    assert.ok(decomp !== null, `Zerlegung für ${a}·${b} darf nicht null sein`);
+    assert.ok(isKernaufgabeFactor(decomp.firstFactor), `firstFactor ${decomp.firstFactor} muss Kernaufgabe sein`);
+    assert.ok(isKernaufgabeFactor(decomp.secondFactor), `secondFactor ${decomp.secondFactor} muss Kernaufgabe sein`);
+    const computed =
+      decomp.op === '+'
+        ? decomp.firstProduct + decomp.secondProduct
+        : decomp.firstProduct - decomp.secondProduct;
+    assert.strictEqual(computed, a * b, `Zerlegung für ${a}·${b} muss ${a * b} ergeben`);
+    assert.strictEqual(decomp.totalProduct, a * b);
+  }
+}
+
+console.log('✓ Test 8 bestanden: Montessori Kernaufgaben-Zerlegung (Addition & Subtraktion) für alle Fakten korrekt.');
+
+// --- TEST 9: Freie Herleiten-Validierung & Herleiten-Queue ---
+// 1) Addition mit Kernaufgaben: 6 · 3 = 5·3 + 1·3 = 15 + 3 = 18
+const evalAddCore = evaluateKernaufgabenDerivation(6, 3, {
+  f1: 5,
+  b1: 3,
+  p1: 15,
+  f2: 1,
+  b2: 3,
+  p2: 3,
+  r1: 15,
+  op: '+',
+  r2: 3,
+  erg: 18,
+});
+assert.strictEqual(evalAddCore.isValid, true);
+assert.strictEqual(evalAddCore.usedKernaufgaben, true);
+
+// 2) Subtraktion mit Kernaufgaben: 8 · 4 = 10·4 - 2·4 = 40 - 8 = 32
+const evalSubCore = evaluateKernaufgabenDerivation(8, 4, {
+  f1: 10,
+  b1: 4,
+  p1: 40,
+  f2: 2,
+  b2: 4,
+  p2: 8,
+  r1: 40,
+  op: '-',
+  r2: 8,
+  erg: 32,
+});
+assert.strictEqual(evalSubCore.isValid, true);
+assert.strictEqual(evalSubCore.usedKernaufgaben, true);
+
+// 3) Alternativer Weg via Zerlegung des 2. Faktors & Tauschaufgabe: 6 · 3 = 6·2 + 6·1 = 12 + 6 = 18
+const evalAltCore = evaluateKernaufgabenDerivation(6, 3, {
+  f1: 6,
+  b1: 2,
+  p1: 12,
+  f2: 6,
+  b2: 1,
+  p2: 6,
+  r1: 6,
+  op: '+',
+  r2: 12,
+  erg: 18,
+});
+assert.strictEqual(evalAltCore.isValid, true);
+assert.strictEqual(evalAltCore.usedKernaufgaben, true);
+
+// 4) Richtig gerechnet ohne Kernaufgaben: 6 · 3 = 3·3 + 3·3 = 9 + 9 = 18 -> erlaubt, aber usedKernaufgaben = false!
+const evalNoCore = evaluateKernaufgabenDerivation(6, 3, {
+  f1: 3,
+  b1: 3,
+  p1: 9,
+  f2: 3,
+  b2: 3,
+  p2: 9,
+  r1: 9,
+  op: '+',
+  r2: 9,
+  erg: 18,
+});
+assert.strictEqual(evalNoCore.isValid, true);
+assert.strictEqual(evalNoCore.usedKernaufgaben, false);
+
+// 5) Zeile 3 ignoriert Ergebnisse von Zeile 1 & 2 -> abgelehnt
+const evalDisconnectedRow3 = evaluateKernaufgabenDerivation(6, 3, {
+  f1: 5,
+  b1: 3,
+  p1: 15,
+  f2: 1,
+  b2: 3,
+  p2: 3,
+  r1: 10,
+  op: '+',
+  r2: 8,
+  erg: 18,
+});
+assert.strictEqual(evalDisconnectedRow3.isValid, false);
+assert.strictEqual(evalDisconnectedRow3.row3UsesRowResults, false);
+
+// 6) Rechenfehler in Zeile 1 -> genau lokalisiert
+const evalRow1Wrong = evaluateKernaufgabenDerivation(6, 3, {
+  f1: 5,
+  b1: 3,
+  p1: 14,
+  f2: 1,
+  b2: 3,
+  p2: 3,
+  r1: 14,
+  op: '+',
+  r2: 3,
+  erg: 17,
+});
+assert.strictEqual(evalRow1Wrong.isValid, false);
+assert.strictEqual(evalRow1Wrong.row1Correct, false);
+assert.strictEqual(evalRow1Wrong.row2Correct, true);
+
+// 7) 0 als Faktor nicht erlaubt (verhindert 6·3 + 0·3)
+const evalZeroFactor = evaluateKernaufgabenDerivation(6, 3, {
+  f1: 6,
+  b1: 3,
+  p1: 18,
+  f2: 0,
+  b2: 3,
+  p2: 0,
+  r1: 18,
+  op: '+',
+  r2: 0,
+  erg: 18,
+});
+assert.strictEqual(evalZeroFactor.isValid, false);
+assert.strictEqual(evalZeroFactor.row2Correct, false);
+
+// 8) Herleiten-Queue zieht nur Nicht-Kernaufgaben (max 5)
+const world2And3Mult = multFacts.filter((f) => getFactWorld(f) >= 2);
+const deriveQueue = buildDeriveSessionQueueV3(world2And3Mult, 5);
+assert.strictEqual(deriveQueue.length, 5, 'Herleiten-Queue muss 5 Aufgaben liefern');
+for (const df of deriveQueue) {
+  assert.strictEqual(isKernaufgabeFactor(df.a), false, `${df.a}·${df.b}: a darf keine Kernaufgabe sein`);
+  assert.strictEqual(isKernaufgabeFactor(df.b), false, `${df.a}·${df.b}: b darf keine Kernaufgabe sein`);
+}
+
+console.log('✓ Test 9 bestanden: Freie 3-Zeilen-Herleitung (alle Wege, Kernaufgaben-Erkennung & Fehler-Check) und Queue.');
 
 console.log('=== ALLE DIDAKTISCHEN TESTS ERFOLGREICH BESTANDEN! ===');

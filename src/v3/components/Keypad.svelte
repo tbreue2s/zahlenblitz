@@ -6,6 +6,9 @@
     disabled?: boolean;
     canSubmit?: boolean;
     canDelete?: boolean;
+    submitLabel?: string;
+    submitIcon?: string;
+    submitVariant?: 'submit' | 'next';
     onDigit: (digit: string) => void;
     onDelete: () => void;
     onSubmit: () => void;
@@ -15,6 +18,9 @@
     disabled = false,
     canSubmit = false,
     canDelete = false,
+    submitLabel = 'Prüfen',
+    submitIcon = '✓',
+    submitVariant = 'submit',
     onDigit,
     onDelete,
     onSubmit,
@@ -93,21 +99,23 @@
       <span class="text-xs sm:text-sm font-bold">Löschen</span>
     </button>
 
-    <!-- Prüfen-Taste -->
+    <!-- Prüfen- / Weiter-Taste -->
     <button
       type="button"
       class="key-btn action-btn {
         canSubmit
-          ? 'submit-ready bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-700 ring-2 ring-emerald-400 dark:ring-emerald-500 ring-offset-1 dark:ring-offset-slate-900'
+          ? submitVariant === 'next'
+            ? 'bg-[#0a6cff] hover:bg-[#2b7fff] text-white border-blue-700 dark:bg-[#4c9aff] dark:hover:bg-[#6aaeff] dark:text-[#00112b] dark:border-blue-500'
+            : 'submit-ready bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-700 ring-2 ring-emerald-400 dark:ring-emerald-500 ring-offset-1 dark:ring-offset-slate-900'
           : 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-300 dark:border-slate-700 opacity-60'
       }"
       disabled={disabled || !canSubmit}
       onclick={handleSubmitClick}
-      aria-label="Antwort prüfen"
-      title="Antwort prüfen"
+      aria-label={submitLabel}
+      title={submitLabel}
     >
-      <span class="text-lg sm:text-xl font-black">✓</span>
-      <span class="text-xs sm:text-sm font-bold">Prüfen</span>
+      <span class="text-lg sm:text-xl font-black">{submitIcon}</span>
+      <span class="text-xs sm:text-sm font-bold">{submitLabel}</span>
     </button>
   </div>
 </div>
