@@ -16,6 +16,7 @@
   import { applySM2ToFact, FAST_THRESHOLD_MS, isDigitReversal } from '../lib/sm2';
   import type { FactFamily } from '../lib/types';
   import Keypad from './Keypad.svelte';
+  import MontessoriBeads from './MontessoriBeads.svelte';
   import TwentyFrame from './TwentyFrame.svelte';
 
   interface Props {
@@ -90,36 +91,17 @@
     clearTimers();
   });
 
-  let isSpeakingHint = $state(false);
-
   function clearTimers() {
     if (autoNextTimeout) clearTimeout(autoNextTimeout);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
-      isSpeakingHint = false;
     }
   }
 
-  function speakStrategyHint() {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window) || !equationParts) return;
-    if (isSpeakingHint) {
-      window.speechSynthesis.cancel();
-      isSpeakingHint = false;
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const cleanHint = equationParts.strategyHint.replace(/[💡⚡⭐🚀]/g, '').trim();
-    const utterance = new SpeechSynthesisUtterance(cleanHint);
-    utterance.lang = 'de-DE';
-    utterance.rate = 0.9;
-    utterance.onend = () => {
-      isSpeakingHint = false;
-    };
-    utterance.onerror = () => {
-      isSpeakingHint = false;
-    };
-    isSpeakingHint = true;
-    window.speechSynthesis.speak(utterance);
+  function isSwapUseful(fact: FactFamily): boolean {
+    if (fact.mode !== 'mult' || fact.a === fact.b) return false;
+    const isCore = (n: number) => n === 1 || n === 2 || n === 5 || n === 10;
+    return isCore(fact.b) && !isCore(fact.a);
   }
 
   function startTaskTimer() {
@@ -407,21 +389,24 @@
             {#if currentTask.fact.mode === 'plusminus'}
               <TwentyFrame fact={currentTask.fact} variant={currentTask.variant} />
             {:else}
-              <!-- Didaktischer Denkhinweis für 1x1 Meister mit Vorlese-Option -->
-              <div class="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 flex items-start justify-between gap-2 text-left">
-                <div class="text-xs text-indigo-950 dark:text-indigo-200 font-semibold leading-relaxed">
-                  {equationParts.strategyHint}
-                </div>
-                <button
-                  type="button"
-                  onclick={speakStrategyHint}
-                  class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 text-xs font-bold flex items-center gap-1 cursor-pointer transition shrink-0"
-                  title="Strategie-Tipp vorlesen lassen 🔊"
-                  aria-label="Tipp vorlesen"
-                >
-                  <span>{isSpeakingHint ? '⏹️' : '🔊'}</span>
-                  <span class="text-[10px] font-black">{isSpeakingHint ? 'Stopp' : 'Vorlesen'}</span>
-                </button>
+              <!-- Montessori-Perlen-Grafik als visueller Tipp für 1x1 Meister -->
+              <div class="flex flex-col items-center gap-2.5">
+                <MontessoriBeads fact={currentTask.fact} />
+
+                {#if isSwapUseful(currentTask.fact)}
+                  <div class="space-y-1 text-center">
+                    <div class="text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400">
+                      🔄 Tauschaufgabe: {currentTask.fact.b} · {currentTask.fact.a} = {currentTask.fact.c}
+                    </div>
+                    <MontessoriBeads
+                      fact={{
+                        ...currentTask.fact,
+                        a: currentTask.fact.b,
+                        b: currentTask.fact.a,
+                      }}
+                    />
+                  </div>
+                {/if}
               </div>
             {/if}
 

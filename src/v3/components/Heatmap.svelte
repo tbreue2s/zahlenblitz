@@ -14,6 +14,7 @@
     PracticeWorldScope,
     WorldNumber,
   } from '../lib/types';
+  import MontessoriBeads from './MontessoriBeads.svelte';
 
   interface Props {
     gameMode: GameMode;
@@ -257,39 +258,46 @@
   {#if selectedFact}
     <!-- 1. Einzelfakt ausgewählt -->
     {@const vis = getFactVisualStatus(selectedFact)}
-    <div class="mt-2.5 p-2.5 sm:p-3 bg-[#e8f0ff] dark:bg-[#4c9aff]/15 rounded-2xl border border-[#0a6cff]/25 dark:border-[#4c9aff]/30 flex items-center justify-between gap-2 animate-fade-in shadow-2xs">
-      <div class="truncate">
-        <div class="text-xs sm:text-sm font-black text-[#0f1115] dark:text-white flex items-center gap-1.5">
-          <span>{selectedFact.a} {selectedFact.mode === 'mult' ? '·' : '+'} {selectedFact.b} = {selectedFact.c}</span>
-          {#if vis.hasCrown}
-            <span>👑</span>
-          {:else if vis.level === 'green_step3'}
-            <span class="inline-block w-3.5 h-3.5 rounded-full bg-emerald-800 dark:bg-emerald-800 border border-emerald-950 dark:border-emerald-600 shrink-0 shadow-2xs" title="Stufe 3 (Dunkelgrüner Kreis)"></span>
-          {:else if vis.level === 'green_step2'}
-            <span class="inline-block w-3.5 h-3.5 rounded-full bg-emerald-500 dark:bg-emerald-600 border border-emerald-700 dark:border-emerald-400 shrink-0 shadow-2xs" title="Stufe 2 (Mittelgrüner Kreis)"></span>
-          {:else if vis.level === 'green_step1'}
-            <span class="inline-block w-3.5 h-3.5 rounded-full bg-emerald-300 dark:bg-emerald-400 border border-emerald-500 dark:border-emerald-200 shrink-0 shadow-2xs" title="Stufe 1 (Hellgrüner Kreis)"></span>
-          {:else}
-            <span>{vis.badge}</span>
-          {/if}
+    <div class="mt-2.5 p-3 bg-[#e8f0ff] dark:bg-[#4c9aff]/15 rounded-2xl border border-[#0a6cff]/25 dark:border-[#4c9aff]/30 space-y-2.5 animate-fade-in shadow-2xs">
+      <div class="flex items-center justify-between gap-2">
+        <div class="truncate">
+          <div class="text-xs sm:text-sm font-black text-[#0f1115] dark:text-white flex items-center gap-1.5">
+            <span>{selectedFact.a} {selectedFact.mode === 'mult' ? '·' : '+'} {selectedFact.b} = {selectedFact.c}</span>
+            {#if vis.hasCrown}
+              <span>👑</span>
+            {:else if vis.level === 'green_step3'}
+              <span class="inline-block w-3.5 h-3.5 rounded-full bg-emerald-800 dark:bg-emerald-800 border border-emerald-950 dark:border-emerald-600 shrink-0 shadow-2xs" title="Stufe 3 (Dunkelgrüner Kreis)"></span>
+            {:else if vis.level === 'green_step2'}
+              <span class="inline-block w-3.5 h-3.5 rounded-full bg-emerald-500 dark:bg-emerald-600 border border-emerald-700 dark:border-emerald-400 shrink-0 shadow-2xs" title="Stufe 2 (Mittelgrüner Kreis)"></span>
+            {:else if vis.level === 'green_step1'}
+              <span class="inline-block w-3.5 h-3.5 rounded-full bg-emerald-300 dark:bg-emerald-400 border border-emerald-500 dark:border-emerald-200 shrink-0 shadow-2xs" title="Stufe 1 (Hellgrüner Kreis)"></span>
+            {:else}
+              <span>{vis.badge}</span>
+            {/if}
+          </div>
+          <div class="text-[10px] text-[#0a6cff] dark:text-[#4c9aff] font-semibold truncate">
+            <span>{vis.label}</span> · <span>{vis.shortDesc}</span>
+          </div>
         </div>
-        <div class="text-[10px] text-[#0a6cff] dark:text-[#4c9aff] font-semibold truncate">
-          <span>{vis.label}</span> · <span>{vis.shortDesc}</span>
-        </div>
+        {#if onPracticeFact}
+          <button
+            type="button"
+            onclick={() => {
+              const f = selectedFact;
+              selectedFact = null;
+              if (f) onPracticeFact(f);
+            }}
+            class="shrink-0 px-3 py-1.5 rounded-xl bg-[#0a6cff] hover:bg-[#2b7fff] dark:bg-[#4c9aff] dark:hover:bg-[#6aaeff] dark:text-[#00112b] text-white text-xs font-black border-none cursor-pointer shadow-xs transition"
+          >
+            🎯 Gezielt üben ({opLabel}) →
+          </button>
+        {/if}
       </div>
-      {#if onPracticeFact}
-        <button
-          type="button"
-          onclick={() => {
-            const f = selectedFact;
-            selectedFact = null;
-            if (f) onPracticeFact(f);
-          }}
-          class="shrink-0 px-3 py-1.5 rounded-xl bg-[#0a6cff] hover:bg-[#2b7fff] dark:bg-[#4c9aff] dark:hover:bg-[#6aaeff] dark:text-[#00112b] text-white text-xs font-black border-none cursor-pointer shadow-xs transition"
-        >
-          🎯 Gezielt üben ({opLabel}) →
-        </button>
-      {/if}
+
+      <!-- Montessori-Perlen-Grafik -->
+      <div class="flex justify-center">
+        <MontessoriBeads fact={selectedFact} compact />
+      </div>
     </div>
   {:else if selectedRowOrCol !== null}
     <!-- 2. Reihe ausgewählt (z. B. 7er-Reihe) -->

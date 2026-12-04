@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { getMontessoriColor } from '../lib/montessori';
   import type { FactFamily, TaskVariant } from '../lib/types';
 
   interface Props {
@@ -12,9 +13,24 @@
   let a = $derived(fact.a);
   let b = $derived(fact.b);
   let c = $derived(fact.c);
+  let colorA = $derived(getMontessoriColor(fact.a));
+  let colorB = $derived(getMontessoriColor(fact.b));
   let isSub = $derived(
     variant === 'sub' || variant === 'gap_sub_b' || variant === 'gap_sub_c'
   );
+
+  function getDotStyle(st: 'blue' | 'red' | 'subtracted' | 'empty'): string {
+    if (st === 'blue') {
+      return `background: radial-gradient(circle at 32% 30%, rgba(255,255,255,0.6) 0%, ${colorA.bg} 55%); border-color: ${colorA.border};`;
+    }
+    if (st === 'red') {
+      return `background: radial-gradient(circle at 32% 30%, rgba(255,255,255,0.6) 0%, ${colorB.bg} 55%); border-color: ${colorB.border};`;
+    }
+    if (st === 'subtracted') {
+      return `background-color: ${colorB.bg}26; border-color: ${colorB.border}; color: ${colorB.border};`;
+    }
+    return '';
+  }
 
   // 4 Fünferblöcke für das klassische 20er-Feld:
   // Zeile 1: Block 1 (1..5), Block 2 (6..10)
@@ -137,7 +153,7 @@
 <div class="my-2.5 p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 select-none">
   <div class="flex items-center justify-between text-[11px] font-black text-indigo-950 dark:text-indigo-200 mb-2">
     <span class="flex items-center gap-1.5">
-      <span>🔵🔴 20er-Punktefeld</span>
+      <span>📿 20er-Perlenfeld</span>
       <span class="text-[9.5px] px-1.5 py-0.5 rounded-full bg-indigo-200/80 dark:bg-indigo-900/60 text-indigo-900 dark:text-indigo-200 font-bold">
         {steps.badge}
       </span>
@@ -155,17 +171,16 @@
           {@const st = getDotState(idx)}
           {@const bridge = isBridgeDot(idx)}
           <div
-            class="aspect-square w-full rounded-full flex items-center justify-center transition-all box-border {
+            class="aspect-square w-full rounded-full flex items-center justify-center transition-all box-border border-2 {
               bridge
-                ? 'bg-rose-500 border-2 border-amber-300 ring-2 ring-amber-400 dark:ring-amber-300 shadow-md animate-pulse'
-                : st === 'blue'
-                ? 'bg-blue-500 border-2 border-blue-600 shadow-xs'
-                : st === 'red'
-                ? 'bg-rose-500 border-2 border-rose-600 shadow-xs'
+                ? 'ring-2 ring-amber-400 dark:ring-amber-300 shadow-md animate-pulse font-black text-[10px]'
+                : st === 'blue' || st === 'red'
+                ? 'shadow-xs'
                 : st === 'subtracted'
-                ? 'bg-rose-100 dark:bg-rose-950/80 border-2 border-rose-300 dark:border-rose-700 text-rose-600 font-black text-[10px]'
-                : 'border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'
+                ? 'font-black text-[10px]'
+                : 'border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'
             }"
+            style={getDotStyle(st)}
             title="Feld {idx}"
           >
             {#if st === 'subtracted'}
@@ -184,17 +199,16 @@
           {@const st = getDotState(idx)}
           {@const bridge = isBridgeDot(idx)}
           <div
-            class="aspect-square w-full rounded-full flex items-center justify-center transition-all box-border {
+            class="aspect-square w-full rounded-full flex items-center justify-center transition-all box-border border-2 {
               bridge
-                ? 'bg-rose-500 border-2 border-amber-300 ring-2 ring-amber-400 dark:ring-amber-300 shadow-md animate-pulse'
-                : st === 'blue'
-                ? 'bg-blue-500 border-2 border-blue-600 shadow-xs'
-                : st === 'red'
-                ? 'bg-rose-500 border-2 border-rose-600 shadow-xs'
+                ? 'ring-2 ring-amber-400 dark:ring-amber-300 shadow-md animate-pulse font-black text-[10px]'
+                : st === 'blue' || st === 'red'
+                ? 'shadow-xs'
                 : st === 'subtracted'
-                ? 'bg-rose-100 dark:bg-rose-950/80 border-2 border-rose-300 dark:border-rose-700 text-rose-600 font-black text-[10px]'
-                : 'border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'
+                ? 'font-black text-[10px]'
+                : 'border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'
             }"
+            style={getDotStyle(st)}
             title="Feld {idx}"
           >
             {#if st === 'subtracted'}
@@ -213,17 +227,16 @@
           {@const st = getDotState(idx)}
           {@const bridge = isBridgeDot(idx)}
           <div
-            class="aspect-square w-full rounded-full flex items-center justify-center transition-all box-border {
+            class="aspect-square w-full rounded-full flex items-center justify-center transition-all box-border border-2 {
               bridge
-                ? 'bg-rose-100 dark:bg-rose-950/80 border-2 border-amber-400 ring-2 ring-amber-400 text-rose-700 font-black text-[10px] shadow-md animate-pulse'
-                : st === 'blue'
-                ? 'bg-blue-500 border-2 border-blue-600 shadow-xs'
-                : st === 'red'
-                ? 'bg-rose-500 border-2 border-rose-600 shadow-xs'
+                ? 'ring-2 ring-amber-400 dark:ring-amber-300 font-black text-[10px] shadow-md animate-pulse'
+                : st === 'blue' || st === 'red'
+                ? 'shadow-xs'
                 : st === 'subtracted'
-                ? 'bg-rose-100 dark:bg-rose-950/80 border-2 border-rose-300 dark:border-rose-700 text-rose-600 font-black text-[10px]'
-                : 'border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'
+                ? 'font-black text-[10px]'
+                : 'border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'
             }"
+            style={getDotStyle(st)}
             title="Feld {idx}"
           >
             {#if st === 'subtracted'}
@@ -242,17 +255,16 @@
           {@const st = getDotState(idx)}
           {@const bridge = isBridgeDot(idx)}
           <div
-            class="aspect-square w-full rounded-full flex items-center justify-center transition-all box-border {
+            class="aspect-square w-full rounded-full flex items-center justify-center transition-all box-border border-2 {
               bridge
-                ? 'bg-rose-100 dark:bg-rose-950/80 border-2 border-amber-400 ring-2 ring-amber-400 text-rose-700 font-black text-[10px] shadow-md animate-pulse'
-                : st === 'blue'
-                ? 'bg-blue-500 border-2 border-blue-600 shadow-xs'
-                : st === 'red'
-                ? 'bg-rose-500 border-2 border-rose-600 shadow-xs'
+                ? 'ring-2 ring-amber-400 dark:ring-amber-300 font-black text-[10px] shadow-md animate-pulse'
+                : st === 'blue' || st === 'red'
+                ? 'shadow-xs'
                 : st === 'subtracted'
-                ? 'bg-rose-100 dark:bg-rose-950/80 border-2 border-rose-300 dark:border-rose-700 text-rose-600 font-black text-[10px]'
-                : 'border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'
+                ? 'font-black text-[10px]'
+                : 'border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40'
             }"
+            style={getDotStyle(st)}
             title="Feld {idx}"
           >
             {#if st === 'subtracted'}
