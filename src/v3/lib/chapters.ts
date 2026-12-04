@@ -64,19 +64,19 @@ export function getFactWorld(fact: FactFamily): 1 | 2 | 3 {
     // Welt 3: Königsaufgaben (Reihen 6, 7, 8, 9)
     return 3;
   } else {
-    // Welt 1: Zerlegungen bis 10 (45 Fakten)
-    if (fact.c <= 10) return 1;
-    // Welt 2: Verdoppeln, Fast-Verdoppeln & Zehner-Bündel (10 + x / x + 10) bis 20 (31 Fakten)
+    // Welt 1 (Zahlen-Held): Alle Aufgaben bis 10 + 10er + 5er + Verdopplung (76 Fakten)
     if (
-      fact.a === fact.b ||
-      Math.abs(fact.a - fact.b) === 1 ||
+      fact.c <= 10 ||
       fact.a === 10 ||
-      fact.b === 10
+      fact.b === 10 ||
+      fact.a === 5 ||
+      fact.b === 5 ||
+      fact.a === fact.b
     ) {
-      return 2;
+      return 1;
     }
-    // Welt 3: Echter Zehnerübergang (24 Fakten)
-    return 3;
+    // Welt 2 (Zahlen-Held): Rest (24 Fakten)
+    return 2;
   }
 }
 
@@ -119,37 +119,27 @@ export function getWorldChaptersV3(
     ];
   }
 
-  // plusminus (Zahlen-Held) – 100% lückenlose Abdeckung!
+  // plusminus (Zahlen-Held) – 2 Welten, 100% lückenlose Abdeckung!
   return [
     buildPlusMinusChapterV3(
       'pm_1',
-      'Insel der Zehner-Basis',
+      'Insel der Kernaufgaben',
       '🏝️',
-      'Alle Zerlegungen bis 10 (45 Fakten)',
+      'Alle bis 10, 10er, 5er & Verdoppeln (76 Fakten)',
       facts.filter((f) => getFactWorld(f) === 1),
-      'Plusaufgaben bis 10 (z. B. 3 + 5, 2 + 8)',
-      'Umkehraufgaben Minus (z. B. 8 − 5, 10 − 3)',
+      'Kernaufgaben Plus (z. B. 3 + 4, 10 + 4, 6 + 6)',
+      'Umkehraufgaben Minus (z. B. 14 − 4, 10 − 3)',
       'Ergänzen & Lücken (z. B. 3 + ? = 10)'
     ),
     buildPlusMinusChapterV3(
       'pm_2',
-      'Tal der Doppelgänger & Zehnerbündel',
-      '⚡',
-      'Verdoppeln, Nachbarn & 10er-Bündel (31 Fakten)',
-      facts.filter((f) => getFactWorld(f) === 2),
-      'Verdoppeln & 10+x (z. B. 6 + 6, 10 + 4)',
-      'Halbieren & Minus (z. B. 14 − 7, 14 − 4)',
-      'Nachbarn & Lücken (z. B. 6 + 7, 10 + ? = 14)'
-    ),
-    buildPlusMinusChapterV3(
-      'pm_3',
-      'Zehner-Gipfel',
+      'Gipfel der Rechenprofis',
       '🚀',
-      'Echter Zehnerübergang bis 20 (24 Fakten)',
-      facts.filter((f) => getFactWorld(f) === 3),
-      'Plus mit Zehnerstopp (z. B. 8 + 5 = 13)',
-      'Minus unter die 10 (z. B. 13 − 5 = 8)',
-      'Meister-Lücken (z. B. 8 + ? = 13)'
+      'Alle weiteren Plus- & Minusaufgaben bis 20 (24 Fakten)',
+      facts.filter((f) => getFactWorld(f) === 2),
+      'Weitere Plusaufgaben (z. B. 8 + 4, 7 + 6)',
+      'Minusaufgaben (z. B. 12 − 4, 13 − 6)',
+      'Meister-Lücken (z. B. 8 + ? = 12)'
     ),
   ];
 }
@@ -169,23 +159,23 @@ export function getAccessibleFactsPoolV3(
   accessibleFacts: FactFamily[];
   unlockedWorldCount: number;
 } {
+  const chapters = getWorldChaptersV3(facts, mode);
   if (freeWorldChoice) {
     return {
       accessibleFacts: [...facts],
-      unlockedWorldCount: 3,
+      unlockedWorldCount: chapters.length,
     };
   }
 
-  const chapters = getWorldChaptersV3(facts, mode);
   const rawList: FactFamily[] = [...chapters[0].facts];
   let unlockedWorldCount = 1;
 
-  if (chapters[0].stars >= 1) {
+  if (chapters.length >= 2 && chapters[0].stars >= 1) {
     rawList.push(...chapters[1].facts);
     unlockedWorldCount = 2;
   }
 
-  if (chapters[0].stars >= 1 && chapters[1].stars >= 1) {
+  if (chapters.length >= 3 && chapters[0].stars >= 1 && chapters[1].stars >= 1) {
     rawList.push(...chapters[2].facts);
     unlockedWorldCount = 3;
   }
@@ -260,12 +250,12 @@ export function formatWorldScopeSummary(
 ): string {
   if (worlds.length === 1) {
     const w = worlds[0];
-    if (w === 1) return gameMode === 'mult' ? 'Welt 1 (Kernreihen)' : 'Welt 1 (Basis bis 10)';
-    if (w === 2) return gameMode === 'mult' ? 'Welt 2 (Forscherreihen)' : 'Welt 2 (Verdoppeln & Zehner)';
-    return gameMode === 'mult' ? 'Welt 3 (Königsaufgaben)' : 'Welt 3 (Zehnerübergang)';
+    if (w === 1) return gameMode === 'mult' ? 'Welt 1 (Kernreihen)' : 'Welt 1 (Kernaufgaben)';
+    if (w === 2) return gameMode === 'mult' ? 'Welt 2 (Forscherreihen)' : 'Welt 2 (Weitere Aufgaben)';
+    return 'Welt 3 (Königsaufgaben)';
   }
   if (worlds.length === 2) {
-    return `Welt ${worlds[0]} & ${worlds[1]}`;
+    return gameMode === 'plusminus' ? 'Alle Welten' : `Welt ${worlds[0]} & ${worlds[1]}`;
   }
   return 'Alle Welten';
 }

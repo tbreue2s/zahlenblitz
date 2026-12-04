@@ -21,6 +21,9 @@
   interface Props {
     initialQueue: QueuedTaskV3[];
     soundEnabled: boolean;
+    onToggleSound?: () => void;
+    timeFeedbackEnabled?: boolean;
+    onToggleTimeFeedback?: () => void;
     onFactEvaluated: (
       updatedFact: FactFamily,
       starsEarned: number,
@@ -34,6 +37,9 @@
   let {
     initialQueue,
     soundEnabled,
+    onToggleSound,
+    timeFeedbackEnabled = true,
+    onToggleTimeFeedback,
     onFactEvaluated,
     onFinishSession,
     onRestartSession,
@@ -215,17 +221,22 @@
         );
         factToSave = result.updatedFact;
         lastQuality = result.quality;
-        feedbackTitle = result.feedbackTitle;
-        feedbackSubtitle = result.feedbackSubtitle;
+        starsToAward = result.starsEarned;
+        if (timeFeedbackEnabled) {
+          feedbackTitle = result.feedbackTitle;
+          feedbackSubtitle = result.feedbackSubtitle;
+        } else {
+          feedbackTitle = 'Super gelöst!';
+          feedbackSubtitle = starsToAward > 0 ? `+${starsToAward} ⭐` : '';
+        }
 
         if (result.quality === 4) {
           sessionFastCount++;
         }
         sessionCorrectFirstTry++;
         feedbackState = 'correct';
-        playSuccessSound(soundEnabled, result.quality === 4);
+        playSuccessSound(soundEnabled, timeFeedbackEnabled && result.quality === 4);
         hapticSuccess();
-        starsToAward = result.starsEarned;
         sessionStars += starsToAward;
 
         onFactEvaluated(
@@ -309,8 +320,42 @@
         ></div>
       </div>
 
-      <div class="text-slate-500 dark:text-slate-400 font-extrabold tabular-nums">
-        {currentIndex + 1} / {queue.length}
+      <div class="flex items-center gap-2">
+        {#if onToggleSound}
+          <button
+            type="button"
+            onclick={onToggleSound}
+            class="w-7 h-7 rounded-full flex items-center justify-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer transition active:scale-95"
+            title={soundEnabled ? 'Ton stumm' : 'Ton an'}
+            aria-label={soundEnabled ? 'Ton stumm schalten' : 'Ton einschalten'}
+          >
+            {#if soundEnabled}
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 5.5a9 9 0 010 13"/></svg>
+            {:else}
+              <svg class="w-3.5 h-3.5 opacity-55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+            {/if}
+          </button>
+        {/if}
+
+        {#if onToggleTimeFeedback}
+          <button
+            type="button"
+            onclick={onToggleTimeFeedback}
+            class="w-7 h-7 rounded-full flex items-center justify-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer transition active:scale-95"
+            title={timeFeedbackEnabled ? 'Zeit-Feedback ausblenden (ruhiges Üben)' : 'Zeit-Feedback einblenden'}
+            aria-label={timeFeedbackEnabled ? 'Zeit-Feedback ausschalten' : 'Zeit-Feedback einschalten'}
+          >
+            {#if timeFeedbackEnabled}
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></svg>
+            {:else}
+              <svg class="w-3.5 h-3.5 opacity-55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+            {/if}
+          </button>
+        {/if}
+
+        <div class="text-slate-500 dark:text-slate-400 font-extrabold tabular-nums">
+          {currentIndex + 1} / {queue.length}
+        </div>
       </div>
     </div>
 
@@ -416,7 +461,11 @@
           {#if feedbackState !== 'idle'}
             <div class="mt-2.5 sm:mt-3 animate-fade-in space-y-1">
               <div class="flex items-center justify-center gap-1.5">
-                {#if lastQuality === 4}
+                {#if !timeFeedbackEnabled}
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+                    ✓ Richtig gelöst!
+                  </span>
+                {:else if lastQuality === 4}
                   <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 shadow-xs">
                     ⚡ Blitz-Antwort! ({(lastResponseMs / 1000).toFixed(1)}s)
                   </span>
@@ -468,7 +517,7 @@
         Klasse! Dein Lernfortschritt wurde im Langzeitgedächtnis gespeichert.
       </p>
 
-      <div class="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700">
+      <div class="grid {timeFeedbackEnabled ? 'grid-cols-3' : 'grid-cols-2'} gap-2 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700">
         <div>
           <span class="text-[10px] text-slate-400 block font-bold uppercase">Sterne</span>
           <span class="text-lg font-black text-amber-500">+{sessionStars} ⭐</span>
@@ -477,10 +526,12 @@
           <span class="text-[10px] text-slate-400 block font-bold uppercase">Sofort richtig</span>
           <span class="text-lg font-black text-emerald-500">{sessionCorrectFirstTry}</span>
         </div>
-        <div>
-          <span class="text-[10px] text-slate-400 block font-bold uppercase">Blitzschnell</span>
-          <span class="text-lg font-black text-cyan-500">{sessionFastCount} ⚡</span>
-        </div>
+        {#if timeFeedbackEnabled}
+          <div>
+            <span class="text-[10px] text-slate-400 block font-bold uppercase">Blitzschnell</span>
+            <span class="text-lg font-black text-cyan-500">{sessionFastCount} ⚡</span>
+          </div>
+        {/if}
       </div>
 
       <div class="flex items-center gap-2 pt-2">

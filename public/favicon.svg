@@ -25,5 +25,5 @@
   <path d="M32 61C46 66 74 66 88 61L86 69C72 73 48 73 34 69Z" fill="#EF4444" />
   <path d="M70 66L75 80L65 79Z" fill="#DC2626" />
   <rect x="37" y="72" width="46" height="24" rx="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="2" />
-  <text x="60" y="89" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="18" fill="#0C4A6E">1×1</text>
+  <text x="60" y="89" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="18" fill="#0C4A6E">1·1</text>
 </svg>

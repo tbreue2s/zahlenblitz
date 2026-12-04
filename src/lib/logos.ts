@@ -117,7 +117,7 @@ export function getLogoSvgMarkup(variant: LogoVariantId, size = 120): string {
   <path d="M70 66L75 80L65 79Z" fill="url(#gRed_${variant})" />
   <!-- 1x1 Bauch-Badge -->
   <rect x="37" y="72" width="46" height="24" rx="12" fill="url(#pengBadge)" stroke="#0284C7" stroke-width="2" />
-  <text x="60" y="89" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="18" fill="url(#gDark_${variant})">1×1</text>
+  <text x="60" y="89" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="18" fill="url(#gDark_${variant})">1·1</text>
 </svg>`;
 
     case 'otter':

@@ -64,5 +64,5 @@
   <path d="M70 66L75 80L65 79Z" fill="url(#gRed_penguin)" />
   <!-- 1x1 Bauch-Badge -->
   <rect x="37" y="72" width="46" height="24" rx="12" fill="url(#pengBadge)" stroke="#0284C7" stroke-width="2" />
-  <text x="60" y="89" text-anchor="middle" font-family="DejaVu Sans" font-weight="900" font-size="18" fill="url(#gDark_penguin)">1×1</text>
+  <text x="60" y="89" text-anchor="middle" font-family="DejaVu Sans" font-weight="900" font-size="18" fill="url(#gDark_penguin)">1·1</text>
 </svg>

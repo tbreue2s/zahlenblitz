@@ -110,6 +110,18 @@
     if (nextSound) playKeyTap(true);
   }
 
+  const timeFeedbackEnabled = $derived(stats.timeFeedbackEnabled ?? true);
+
+  function handleToggleTimeFeedback() {
+    const nextTimeFeedback = !(stats.timeFeedbackEnabled ?? true);
+    updateActiveProfile((prof) => ({
+      ...prof,
+      multStats: { ...prof.multStats, timeFeedbackEnabled: nextTimeFeedback },
+      plusMinusStats: { ...prof.plusMinusStats, timeFeedbackEnabled: nextTimeFeedback },
+    }));
+    if (stats.soundEnabled) playKeyTap(true);
+  }
+
   function updateActiveModeStats(updater: (modeStats: UserStatsV3) => UserStatsV3) {
     updateActiveProfile((prof) => {
       const mode = prof.activeGameMode ?? 'mult';
@@ -183,6 +195,7 @@
   }
 
   function handleRecordHighscore(newScore: number) {
+    if (activeProfile.isDefault) return;
     updateActiveProfile((prof) => {
       const mode = prof.activeGameMode ?? 'mult';
       if (mode === 'mult') {
@@ -205,6 +218,7 @@
   }
 
   function handleAddStars(additionalStars: number) {
+    if (activeProfile.isDefault) return;
     if (additionalStars > 0) {
       highlightStars = true;
     }
@@ -235,6 +249,7 @@
     newBadge?: string,
     newAvatar?: string
   ) {
+    if (activeProfile.isDefault) return;
     updateActiveProfile((prof) => {
       const isMult = prof.activeGameMode === 'mult';
       const updatedMultStats = isMult
@@ -313,6 +328,7 @@
     isCorrect: boolean,
     isFast: boolean
   ) {
+    if (activeProfile.isDefault) return;
     updateActiveProfile((prof) => {
       const mode = prof.activeGameMode ?? 'mult';
       if (mode === 'mult') {
@@ -392,6 +408,8 @@
   }
 
   function handleDeleteProfile(id: string) {
+    const target = profiles.find((p) => p.id === id);
+    if (target?.isDefault) return;
     const remaining = profiles.filter((p) => p.id !== id);
     if (remaining.length === 0) {
       const fresh = createNewProfileV3('Spieler 1', '🐧');
@@ -411,7 +429,7 @@
 
   function handleToggleFreeWorldChoice(profileId: string, freeChoice: boolean) {
     const next = profiles.map((p) => {
-      if (p.id !== profileId) return p;
+      if (p.id !== profileId || p.isDefault) return p;
       const nextMultScope: PracticeWorldScope | undefined = freeChoice
         ? 'all'
         : p.multStats.practiceWorldScope === 'all'
@@ -463,6 +481,7 @@
       {activeProfile}
       {profiles}
       soundEnabled={stats.soundEnabled}
+      {timeFeedbackEnabled}
       {highlightStars}
       {practiceOperation}
       {effectiveWorldScope}
@@ -474,6 +493,7 @@
       onAcknowledgeWorldUnlock={handleAcknowledgeWorldUnlock}
       onSelectProfile={handleSelectProfile}
       onToggleSound={handleToggleSound}
+      onToggleTimeFeedback={handleToggleTimeFeedback}
       onStartDailySession={handleStartDailySession}
       onStartWeakSpots={handleStartWeakSpots}
       onStartBlitz={handleStartBlitz}
@@ -489,6 +509,9 @@
       <PracticeView
         initialQueue={activeSessionQueue}
         soundEnabled={stats.soundEnabled}
+        onToggleSound={handleToggleSound}
+        {timeFeedbackEnabled}
+        onToggleTimeFeedback={handleToggleTimeFeedback}
         onFactEvaluated={handleFactEvaluated}
         onFinishSession={(completed) => {
           if (completed) {
@@ -504,6 +527,7 @@
       {facts}
       currentHighscore={stats.blitzHighscore ?? 0}
       soundEnabled={stats.soundEnabled}
+      onToggleSound={handleToggleSound}
       freeWorldChoice={activeProfile.freeWorldChoice ?? false}
       {practiceOperation}
       practiceWorldScope={effectiveWorldScope}

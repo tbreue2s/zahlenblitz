@@ -335,13 +335,11 @@ export function formatEquationPartsV3(
         prompt: `${a} + ${b} = ?`,
         variant,
         typeBadge:
-          c === 10
-            ? '❤️ Verliebte Zahlen'
-            : a === 10 || b === 10
-              ? '🔟 Zehnerbündel'
-              : c <= 10
-                ? 'Plus bis 10'
-                : 'Zehnerübergang',
+          a === 10 || b === 10
+            ? '🔟 Zehnerbündel'
+            : c <= 10
+              ? 'Plus bis 10'
+              : 'Zehnerübergang',
         fullEquationWithSolution: `${a} + ${b} = ${c}`,
         hintText: getAdditionHint(a, b, c),
         strategyHint: getAdditionHint(a, b, c),
@@ -354,13 +352,11 @@ export function formatEquationPartsV3(
         prompt: `${c} − ${b} = ?`,
         variant,
         typeBadge:
-          c === 10
-            ? '❤️ Verliebte Zahlen · Minus'
-            : a === 10 || b === 10
-              ? '🔟 Zehnerbündel · Minus'
-              : c > 10 && a < 10 && b < 10
-                ? 'Minus über die 10'
-                : 'Minus-Aufgabe',
+          a === 10 || b === 10
+            ? '🔟 Zehnerbündel · Minus'
+            : c > 10 && a < 10 && b < 10
+              ? 'Minus über die 10'
+              : 'Minus-Aufgabe',
         fullEquationWithSolution: `${c} − ${b} = ${a}`,
         hintText:
           c > 10 && a < 10
@@ -378,7 +374,7 @@ export function formatEquationPartsV3(
         solution: b,
         prompt: `${a} + ? = ${c}`,
         variant,
-        typeBadge: c === 10 ? '❤️ Verliebte Zahlen · Lücke' : `Ergänzen bis ${c}`,
+        typeBadge: `Ergänzen bis ${c}`,
         fullEquationWithSolution: `${a} + ${b} = ${c}`,
         hintText: `Von ${a} bis ${c} fehlen ${b} (${c} − ${a} = ${b})`,
         strategyHint: `Wie viel fehlt von der ${a} bis zur ${c}? Es fehlen ${b}!`,
@@ -390,7 +386,7 @@ export function formatEquationPartsV3(
         solution: a,
         prompt: `? + ${b} = ${c}`,
         variant,
-        typeBadge: c === 10 ? '❤️ Verliebte Zahlen · Lücke' : `Plus-Lücke`,
+        typeBadge: 'Plus-Lücke',
         fullEquationWithSolution: `${a} + ${b} = ${c}`,
         hintText: `🔄 Umkehrtrick: Rechne ${c} − ${b} = ${a}`,
         strategyHint: `Ziehe von der Summe ${c} den zweiten Summanden ${b} ab: ${a}`,

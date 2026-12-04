@@ -86,6 +86,7 @@ export interface UserStatsV3 {
   totalSolved: number;
   fastSolved: number;
   soundEnabled: boolean;
+  timeFeedbackEnabled?: boolean;            // Standard: true (auditives & visuelles Zeit-Feedback an/aus)
   sessionSize: number;                      // Standard: 10 (kindgerechte Rundenlänge)
   blitzHighscore?: number;                  // Bester 60s-Blitz-Score
   practiceOperation?: PracticeOperation;    // Standard: 'base' (➕ Plus / ✖️ Mal)
@@ -100,6 +101,7 @@ export interface UserProfileV3 {
   defaultAvatar?: string;         // Standard-Profilbild (beim Anlegen oder in den Einstellungen gewählt)
   activeGameMode: GameMode;
   freeWorldChoice?: boolean;
+  isDefault?: boolean;
   createdAt: number;
   multStats: UserStatsV3;
   multFacts: FactFamily[];        // Exakt 100 Fakten

@@ -45,33 +45,27 @@ for (const [a, b, c] of missingSample) {
 }
 console.log('✓ Test 1 bestanden: 100 Fakten pro Modus & alle 24 ehemals fehlenden Aufgaben vorhanden.');
 
-// --- TEST 2: Lückenlose Zuordnung zu den 3 Welten ---
+// --- TEST 2: Lückenlose Zuordnung zu den 2 Welten (Zahlen-Held) ---
 const pmChapters = getWorldChaptersV3(pmFacts, 'plusminus');
-assert.strictEqual(pmChapters.length, 3, 'Es müssen genau 3 Welten sein');
+assert.strictEqual(pmChapters.length, 2, 'Zahlen-Held muss genau 2 Welten haben');
 
 const ch1Facts = pmChapters[0].facts;
 const ch2Facts = pmChapters[1].facts;
-const ch3Facts = pmChapters[2].facts;
 
-// Welt 1: Alle mit Summe <= 10 (müssen exakt 45 Fakten sein: 9+8+7+6+5+4+3+2+1)
-assert.strictEqual(ch1Facts.length, 45, 'Welt 1 (Summe <= 10) muss exakt 45 Fakten enthalten');
-for (const [a, b, c] of missingSample) {
-  assert.ok(ch1Facts.some(f => f.a === a && f.b === b), `Fakt ${a}+${b}=${c} muss in Welt 1 enthalten sein`);
-}
+// Welt 1: Alle bis 10 + 10er + 5er + Verdopplung (76 Fakten)
+assert.strictEqual(ch1Facts.length, 76, 'Welt 1 muss exakt 76 Fakten enthalten');
+assert.ok(ch1Facts.some(f => f.a === 3 && f.b === 4), '3+4=7 muss in Welt 1 enthalten sein');
+assert.ok(ch1Facts.some(f => f.a === 3 && f.b === 7), '3+7=10 muss in Welt 1 enthalten sein');
+assert.ok(ch1Facts.some(f => f.a === 10 && f.b === 8), '10+8=18 muss in Welt 1 enthalten sein');
+assert.ok(ch1Facts.some(f => f.a === 5 && f.b === 8), '5+8=13 muss in Welt 1 enthalten sein');
+assert.ok(ch1Facts.some(f => f.a === 7 && f.b === 7), '7+7=14 muss in Welt 1 enthalten sein');
 
-// Welt 2: Verdoppeln, Nachbarn und Zehnerbündel (10 + x / x + 10) bis 20
-// Verdopplungen > 10: 6+6, 7+7, 8+8, 9+9, 10+10 (5 Fakten)
-// Nachbarn > 10: 5+6, 6+5, 6+7, 7+6, 7+8, 8+7, 8+9, 9+8, 9+10, 10+9 (10 Fakten)
-// Zehnerbündel 10+x / x+10 (ohne Dopplung zu 10+10 und 9+10/10+9): 16 Fakten
-// In Summe 31 Fakten
-assert.strictEqual(ch2Facts.length, 31, 'Welt 2 muss exakt 31 Fakten enthalten');
+// Welt 2: Rest (24 Fakten)
+assert.strictEqual(ch2Facts.length, 24, 'Welt 2 muss exakt 24 Fakten enthalten');
 
-// Welt 3: Echter Zehnerübergang ohne 10er-Bündel (24 Fakten)
-assert.strictEqual(ch3Facts.length, 24, 'Welt 3 muss exakt 24 Fakten enthalten');
-
-// Gesamt-Check: 45 + 31 + 24 = 100!
-assert.strictEqual(ch1Facts.length + ch2Facts.length + ch3Facts.length, 100, 'Alle 100 Fakten müssen abgedeckt sein');
-console.log('✓ Test 2 bestanden: Alle 100 Fakten lückenlos in den 3 Rechenwelten.');
+// Gesamt-Check: 76 + 24 = 100!
+assert.strictEqual(ch1Facts.length + ch2Facts.length, 100, 'Alle 100 Fakten müssen abgedeckt sein');
+console.log('✓ Test 2 bestanden: Alle 100 Fakten lückenlos in den 2 Zahlen-Held-Welten.');
 
 // --- TEST 3: Explizite Rechenart-Auswahl & Kindgerechte Lückenaufgaben ---
 const masteredPmFact: FactFamily = {

@@ -81,9 +81,8 @@
       if (w === 2) return 'Welt 2: Forscherreihen (3 & 4)';
       return 'Welt 3: Königsaufgaben (6, 7, 8, 9)';
     } else {
-      if (w === 1) return 'Welt 1: Basis bis 10';
-      if (w === 2) return 'Welt 2: Doppelgänger & Nachbarn';
-      return 'Welt 3: Zehnerübergang';
+      if (w === 1) return 'Welt 1: Kernaufgaben';
+      return 'Welt 2: Weitere Aufgaben';
     }
   }
 
@@ -348,7 +347,7 @@
           {getWorldTitle(w)} - Noch gesperrt
         </h3>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 m-0 leading-relaxed">
-          Diese Aufgabe ({lockedPromptFact.a} {gameMode === 'mult' ? '·' : '+'} {lockedPromptFact.b}) ist eine Aufgabe aus Welt 2 oder Welt 3.
+          Diese Aufgabe ({lockedPromptFact.a} {gameMode === 'mult' ? '·' : '+'} {lockedPromptFact.b}) ist eine Aufgabe aus Welt {w}.
         </p>
       </div>
       <button
@@ -497,7 +496,7 @@
               Schloss - Noch gesperrt
             </div>
             <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
-              Aufgabe aus Welt 2 oder Welt 3
+              {gameMode === 'mult' ? 'Aufgabe aus Welt 2 oder Welt 3' : 'Aufgabe aus Welt 2'}
             </div>
           </div>
         </div>

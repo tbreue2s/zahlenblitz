@@ -37,6 +37,7 @@
     activeProfile: UserProfileV3;
     profiles: UserProfileV3[];
     soundEnabled: boolean;
+    timeFeedbackEnabled?: boolean;
     highlightStars?: boolean;
     practiceOperation?: PracticeOperation;
     effectiveWorldScope?: PracticeWorldScope;
@@ -48,6 +49,7 @@
     onAcknowledgeWorldUnlock?: (worldNum: number) => void;
     onSelectProfile: (id: string) => void;
     onToggleSound: () => void;
+    onToggleTimeFeedback?: () => void;
     onStartDailySession: () => void;
     onStartWeakSpots: () => void;
     onStartBlitz: () => void;
@@ -72,6 +74,7 @@
     activeProfile,
     profiles,
     soundEnabled,
+    timeFeedbackEnabled = true,
     highlightStars = false,
     practiceOperation = 'base',
     effectiveWorldScope = 1,
@@ -83,6 +86,7 @@
     onAcknowledgeWorldUnlock,
     onSelectProfile,
     onToggleSound,
+    onToggleTimeFeedback,
     onStartDailySession,
     onStartWeakSpots,
     onStartBlitz,
@@ -102,6 +106,8 @@
     return ALL_STICKERS.some((s) => !unlocked.has(s.id) && stats.stars >= s.cost);
   });
   let shouldPulseStars = $derived(highlightStars && canAffordNewSticker);
+
+  let isDefaultUser = $derived(activeProfile.isDefault ?? false);
 
   let showUserDropdown = $state(false);
   let showParentalGate = $state(false);
@@ -129,7 +135,7 @@
   >(
     gameMode === 'mult'
       ? [
-          { id: 'base', icon: '✖️', label: 'Mal' },
+          { id: 'base', icon: '·', label: 'Mal' },
           { id: 'inverse', icon: '➗', label: 'Geteilt' },
           { id: 'gap', icon: '🧩', label: 'Lücken' },
         ]
@@ -164,17 +170,21 @@
       if (activeWorlds.length <= 1) return; // Mindestens eine Welt bleibt immer aktiv
       onSelectWorldScope?.(activeWorlds.filter((x) => x !== w));
     } else {
-      const order: WorldNumber[] = [1, 2, 3];
+      const order: WorldNumber[] = gameMode === 'mult' ? [1, 2, 3] : [1, 2];
       onSelectWorldScope?.(order.filter((x) => x === w || activeWorlds.includes(x)));
     }
   }
+
+  let availableWorlds = $derived<WorldNumber[]>(
+    gameMode === 'mult' ? [1, 2, 3] : [1, 2]
+  );
 
   let activeWorldSummary = $derived(
     formatWorldScopeSummary(activeWorlds, gameMode)
   );
 
   let activeWorldShortLabel = $derived(
-    activeWorlds.length === 3
+    activeWorlds.length >= availableWorlds.length
       ? 'allen Welten'
       : activeWorlds.length === 2
       ? `Welt ${activeWorlds[0]} & ${activeWorlds[1]}`
@@ -199,11 +209,11 @@
       if (w === 1) {
         return {
           icon: '🥉',
-          title: gameMode === 'mult' ? 'Welt 1 (Kernreihen)' : 'Welt 1 (Basis bis 10)',
+          title: gameMode === 'mult' ? 'Welt 1 (Kernreihen)' : 'Welt 1 (Kernaufgaben)',
           desc:
             gameMode === 'mult'
               ? 'Reihen 1, 2, 5 und 10 bilden das solide Kreuz-Skelett der 100er-Tafel.'
-              : 'Alle 45 Zerlegungen bis 10 bilden das unverzichtbare Fundament.',
+              : 'Alle Aufgaben bis 10 sowie 10er, 5er und Verdoppeln (76 Aufgaben).',
         };
       }
       if (w === 2) {
@@ -212,34 +222,25 @@
           title:
             gameMode === 'mult'
               ? 'Welt 2 (Forscherreihen)'
-              : 'Welt 2 (Doppelgänger & Nachbarn)',
+              : 'Welt 2 (Weitere Aufgaben)',
           desc:
             gameMode === 'mult'
               ? 'Reihen 3 & 4 nutzen geschicktes Verdoppeln und Nachbar-Beziehungen zur Basis.'
-              : 'Verdoppeln und Nachbaraufgaben bis 20 festigen Zwischenschritte.',
+              : 'Alle übrigen Plus- und Minusaufgaben bis 20 (24 Aufgaben).',
         };
       }
       return {
         icon: '🥇',
-        title:
-          gameMode === 'mult'
-            ? 'Welt 3 (Königsaufgaben)'
-            : 'Welt 3 (Zehnerübergang)',
-        desc:
-          gameMode === 'mult'
-            ? 'Die 16 anspruchsvollsten Königsaufgaben der Reihen 6, 7, 8 und 9 (z. B. 7 · 8 = 56).'
-            : 'Der Zehnerübergang (Zehnerstopp über die 10, z. B. 8 + 5 = 13).',
+        title: 'Welt 3 (Königsaufgaben)',
+        desc: 'Die 16 anspruchsvollsten Königsaufgaben der Reihen 6, 7, 8 und 9 (z. B. 7 · 8 = 56).',
       };
     }
 
-    if (worldsToDescribe.length === 2) {
+    if (worldsToDescribe.length === 2 && gameMode === 'mult') {
       return {
         icon: '🌟',
         title: `Welt ${worldsToDescribe[0]} & ${worldsToDescribe[1]}`,
-        desc:
-          gameMode === 'mult'
-            ? `Gemischtes Training aus den Reihen von Welt ${worldsToDescribe[0]} und Welt ${worldsToDescribe[1]}.`
-            : `Gemischtes Training aus Welt ${worldsToDescribe[0]} und Welt ${worldsToDescribe[1]}.`,
+        desc: `Gemischtes Training aus den Reihen von Welt ${worldsToDescribe[0]} und Welt ${worldsToDescribe[1]}.`,
       };
     }
 
@@ -323,6 +324,11 @@
                     <span class="text-[#0a6cff] dark:text-[#4c9aff] text-xs font-black">✓</span>
                   {/if}
                 </div>
+                {#if prof.isDefault}
+                  <span class="text-[10px] text-[#6b7280] dark:text-[#98989f] block truncate">
+                    Alles frei · Ohne Speichern
+                  </span>
+                {/if}
               </div>
             </button>
           {/each}
@@ -368,6 +374,21 @@
             class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-[#f2f3f5] dark:ring-black"
             aria-hidden="true"
           ></span>
+        {/if}
+      </button>
+
+      <!-- Zeit-Feedback Toggle (Wecker) -->
+      <button
+        type="button"
+        onclick={onToggleTimeFeedback}
+        class="w-10 h-10 rounded-full flex items-center justify-center text-[#0f1115] dark:text-white bg-white dark:bg-[#1c1c1e] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.09] cursor-pointer transition active:scale-95"
+        title={timeFeedbackEnabled ? 'Zeit-Feedback ausblenden (ruhiges Üben)' : 'Zeit-Feedback einblenden'}
+        aria-label={timeFeedbackEnabled ? 'Zeit-Feedback ausschalten' : 'Zeit-Feedback einschalten'}
+      >
+        {#if timeFeedbackEnabled}
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></svg>
+        {:else}
+          <svg class="w-[18px] h-[18px] opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
         {/if}
       </button>
 
@@ -482,7 +503,19 @@
                 : 'bg-[#f6f7f9] dark:bg-white/[0.06] border-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white opacity-75 hover:opacity-100'
             }"
           >
-            <span class="text-sm sm:text-base leading-none">{opt.icon}</span>
+            {#if gameMode === 'mult' && opt.id === 'base'}
+              <svg class="w-4 h-4 shrink-0 text-[#7c3aed] dark:text-[#a78bfa]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="12" cy="12" r="4.2" />
+              </svg>
+            {:else if gameMode === 'mult' && opt.id === 'inverse'}
+              <svg class="w-4 h-4 shrink-0 text-[#7c3aed] dark:text-[#a78bfa]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="12" cy="6" r="2.3" />
+                <rect x="4" y="10.6" width="16" height="2.8" rx="1.4" />
+                <circle cx="12" cy="18" r="2.3" />
+              </svg>
+            {:else}
+              <span class="text-sm sm:text-base font-black leading-none">{opt.icon}</span>
+            {/if}
             <span class="text-xs font-extrabold leading-tight truncate">
               {opt.label}
             </span>
@@ -493,9 +526,9 @@
         {/each}
       </div>
 
-      <!-- 2. Welten-Auswahl (3 frei kombinierbare Toggle-Buttons, analog zu den Rechenarten) -->
-      <div class="grid grid-cols-3 gap-2" role="group" aria-label="Rechenwelten kombinieren">
-        {#each [1, 2, 3] as const as w (w)}
+      <!-- 2. Welten-Auswahl (frei kombinierbare Toggle-Buttons, analog zu den Rechenarten) -->
+      <div class="grid {gameMode === 'mult' ? 'grid-cols-3' : 'grid-cols-2'} gap-2" role="group" aria-label="Rechenwelten kombinieren">
+        {#each availableWorlds as w (w)}
           {@const isLocked = w > unlockedWorldCount}
           {@const isPreviewWorld = isLocked && lockedWorldNotice === w}
           {@const isSelectedWorld = !isPreviewLockedWorld && activeWorlds.includes(w)}
@@ -572,47 +605,49 @@
       </span>
     </div>
 
-    <div class="grid grid-cols-2 gap-3">
-      <!-- Wackelkandidaten-Trainer -->
-      <button
-        type="button"
-        onclick={handleWeakSpotsClick}
-        class="text-left p-3.5 rounded-[22px] bg-white dark:bg-[#1c1c1e] border border-black/[0.07] dark:border-white/[0.07] transition flex flex-col min-h-[140px] cursor-pointer active:scale-[0.98]"
-      >
-        <div class="flex items-center justify-between">
-          <span class="w-9 h-9 rounded-xl flex items-center justify-center {
+    <div class="grid {isDefaultUser ? 'grid-cols-1' : 'grid-cols-2'} gap-3">
+      {#if !isDefaultUser}
+        <!-- Wackelkandidaten-Trainer -->
+        <button
+          type="button"
+          onclick={handleWeakSpotsClick}
+          class="text-left p-3.5 rounded-[22px] bg-white dark:bg-[#1c1c1e] border border-black/[0.07] dark:border-white/[0.07] transition flex flex-col min-h-[140px] cursor-pointer active:scale-[0.98]"
+        >
+          <div class="flex items-center justify-between">
+            <span class="w-9 h-9 rounded-xl flex items-center justify-center {
+              weakSpotCount > 0
+                ? 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300'
+                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300'
+            }">
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
+            </span>
+            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full {
+              weakSpotCount > 0
+                ? 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300'
+                : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300'
+            }">
+              {weakSpotCount > 0 ? `${weakSpotCount} offen` : 'Alles fest ✓'}
+            </span>
+          </div>
+          <div class="font-extrabold text-sm tracking-tight text-[#0f1115] dark:text-white mt-3 leading-tight">
+            Wackelkandidaten
+          </div>
+          <div class="text-xs text-[#6b7280] dark:text-[#98989f] mt-1 leading-snug">
+            {weakSpotCount > 0 ? 'Schwierige Aufgaben üben' : 'Gerade nichts offen'}
+          </div>
+          <div class="mt-auto pt-2.5 text-xs font-extrabold flex items-center justify-between {
             weakSpotCount > 0
-              ? 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300'
-              : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300'
+              ? 'text-amber-700 dark:text-amber-300'
+              : 'text-emerald-700 dark:text-emerald-300'
           }">
-            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
-          </span>
-          <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full {
-            weakSpotCount > 0
-              ? 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300'
-              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300'
-          }">
-            {weakSpotCount > 0 ? `${weakSpotCount} offen` : 'Alles fest ✓'}
-          </span>
-        </div>
-        <div class="font-extrabold text-sm tracking-tight text-[#0f1115] dark:text-white mt-3 leading-tight">
-          Wackelkandidaten
-        </div>
-        <div class="text-xs text-[#6b7280] dark:text-[#98989f] mt-1 leading-snug">
-          {weakSpotCount > 0 ? 'Schwierige Aufgaben üben' : 'Gerade nichts offen'}
-        </div>
-        <div class="mt-auto pt-2.5 text-xs font-extrabold flex items-center justify-between {
-          weakSpotCount > 0
-            ? 'text-amber-700 dark:text-amber-300'
-            : 'text-emerald-700 dark:text-emerald-300'
-        }">
-          {#if weakSpotCount > 0}
-            <span>Üben</span> <span>›</span>
-          {:else}
-            <span>Tippen für Info</span>
-          {/if}
-        </div>
-      </button>
+            {#if weakSpotCount > 0}
+              <span>Üben</span> <span>›</span>
+            {:else}
+              <span>Tippen für Info</span>
+            {/if}
+          </div>
+        </button>
+      {/if}
 
       <!-- 60s Blitz-Challenge -->
       <button
@@ -635,7 +670,7 @@
           Wie viele schaffst du?
         </div>
         <div class="mt-auto pt-2.5 text-xs font-extrabold text-[#0a6cff] dark:text-[#4c9aff] flex items-center justify-between">
-          <span>Rekord {stats.blitzHighscore ?? 0}</span>
+          <span>{isDefaultUser ? 'Jetzt starten' : `Rekord ${stats.blitzHighscore ?? 0}`}</span>
           <span>›</span>
         </div>
       </button>

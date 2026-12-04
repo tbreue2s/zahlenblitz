@@ -56,6 +56,7 @@ export function getDefaultStatsV3(): UserStatsV3 {
     totalSolved: 0,
     fastSolved: 0,
     soundEnabled: true,
+    timeFeedbackEnabled: true,
     sessionSize: 10,
     practiceOperation: 'base',
     practiceWorldScope: 1,
@@ -89,6 +90,79 @@ export function checkNeedsOnboardingV3(profiles: UserProfileV3[]): boolean {
   return true;
 }
 
+export const DEFAULT_MULT_PROFILE_ID = 'default_mult_v3';
+export const DEFAULT_PM_PROFILE_ID = 'default_pm_v3';
+
+export function createDefaultGuestProfileV3(mode: GameMode = 'mult'): UserProfileV3 {
+  const isMult = mode === 'mult';
+  const avatar = isMult ? '🚀' : '🌟';
+  const defaultMultStats = {
+    ...getDefaultStatsV3(),
+    practiceWorldScope: 'all' as const,
+  };
+  const defaultPmStats = {
+    ...getDefaultStatsV3(),
+    practiceWorldScope: 'all' as const,
+  };
+  return {
+    id: isMult ? DEFAULT_MULT_PROFILE_ID : DEFAULT_PM_PROFILE_ID,
+    name: isMult ? '1x1 Meister ohne Speichern' : 'Zahlen-Held ohne Speichern',
+    avatar,
+    defaultAvatar: avatar,
+    activeGameMode: mode,
+    freeWorldChoice: true,
+    isDefault: true,
+    createdAt: 0,
+    multStats: defaultMultStats,
+    multFacts: generateMultFacts(),
+    plusMinusStats: defaultPmStats,
+    plusMinusFacts: generatePlusMinusFacts(),
+    unlockedStickers: [],
+  };
+}
+
+function sanitizeDefaultGuestProfile(prof: UserProfileV3, mode: GameMode): UserProfileV3 {
+  const fresh = createDefaultGuestProfileV3(mode);
+  return {
+    ...fresh,
+    activeGameMode: prof.activeGameMode ?? mode,
+    multStats: {
+      ...fresh.multStats,
+      soundEnabled: prof.multStats?.soundEnabled ?? true,
+      timeFeedbackEnabled: prof.multStats?.timeFeedbackEnabled ?? true,
+      sessionSize: prof.multStats?.sessionSize ?? 10,
+      practiceOperation: prof.multStats?.practiceOperation ?? 'base',
+      practiceWorldScope: prof.multStats?.practiceWorldScope ?? 'all',
+    },
+    plusMinusStats: {
+      ...fresh.plusMinusStats,
+      soundEnabled: prof.plusMinusStats?.soundEnabled ?? true,
+      timeFeedbackEnabled: prof.plusMinusStats?.timeFeedbackEnabled ?? true,
+      sessionSize: prof.plusMinusStats?.sessionSize ?? 10,
+      practiceOperation: prof.plusMinusStats?.practiceOperation ?? 'base',
+      practiceWorldScope: prof.plusMinusStats?.practiceWorldScope ?? 'all',
+    },
+  };
+}
+
+export function ensureDefaultProfileV3(profiles: UserProfileV3[]): UserProfileV3[] {
+  // Entferne evtl. altes einzelnes Default-Profil
+  const filtered = profiles.filter((p) => p.id !== 'default_user_v3');
+  const mapped = filtered.map((p) => {
+    if (p.id === DEFAULT_MULT_PROFILE_ID) return sanitizeDefaultGuestProfile(p, 'mult');
+    if (p.id === DEFAULT_PM_PROFILE_ID) return sanitizeDefaultGuestProfile(p, 'plusminus');
+    return p;
+  });
+
+  if (!mapped.some((p) => p.id === DEFAULT_MULT_PROFILE_ID)) {
+    mapped.push(createDefaultGuestProfileV3('mult'));
+  }
+  if (!mapped.some((p) => p.id === DEFAULT_PM_PROFILE_ID)) {
+    mapped.push(createDefaultGuestProfileV3('plusminus'));
+  }
+  return mapped;
+}
+
 export function createNewProfileV3(
   name = 'Spieler 1',
   avatar = '🦊',
@@ -116,7 +190,10 @@ export function loadV3ProfilesAndActiveId(): {
 } {
   if (typeof window === 'undefined') {
     const fallback = createNewProfileV3();
-    return { profiles: [fallback], activeProfileId: fallback.id };
+    return {
+      profiles: ensureDefaultProfileV3([fallback]),
+      activeProfileId: fallback.id,
+    };
   }
 
   try {
@@ -124,37 +201,47 @@ export function loadV3ProfilesAndActiveId(): {
     if (raw) {
       const parsed = JSON.parse(raw) as UserProfileV3[];
       if (Array.isArray(parsed) && parsed.length > 0) {
+        const nonDefault = parsed.filter(
+          (p) =>
+            p.id !== 'default_user_v3' &&
+            p.id !== DEFAULT_MULT_PROFILE_ID &&
+            p.id !== DEFAULT_PM_PROFILE_ID &&
+            !p.isDefault
+        );
         // Falls in v3 nur ein ungespieltes Dummy-Profil liegt, aber v2 echte Daten hat: automatisch migrieren!
         const isUnplayedDefault =
-          parsed.length === 1 &&
-          (parsed[0].multStats.totalSolved ?? 0) === 0 &&
-          (parsed[0].multStats.stars ?? 0) === 0 &&
-          (parsed[0].plusMinusStats.totalSolved ?? 0) === 0 &&
-          (parsed[0].plusMinusStats.stars ?? 0) === 0;
+          nonDefault.length === 1 &&
+          (nonDefault[0].multStats.totalSolved ?? 0) === 0 &&
+          (nonDefault[0].multStats.stars ?? 0) === 0 &&
+          (nonDefault[0].plusMinusStats.totalSolved ?? 0) === 0 &&
+          (nonDefault[0].plusMinusStats.stars ?? 0) === 0;
 
         if (isUnplayedDefault && checkHasV2Data()) {
           const autoImport = importProfilesFromV2();
           if (autoImport.success && autoImport.profiles.length > 0) {
+            const withDefault = ensureDefaultProfileV3(autoImport.profiles);
             return {
-              profiles: autoImport.profiles,
-              activeProfileId: autoImport.profiles[0].id,
+              profiles: withDefault,
+              activeProfileId: withDefault[0].id,
             };
           }
         }
 
-        const sanitized = parsed.map((p) => ({
-          ...p,
-          defaultAvatar: getProfileDefaultAvatar(p),
-          unlockedStickers: p.unlockedStickers ?? [],
-          multStats: {
-            ...p.multStats,
-            practiceOperation: p.multStats.practiceOperation ?? ('base' as const),
-          },
-          plusMinusStats: {
-            ...p.plusMinusStats,
-            practiceOperation: p.plusMinusStats.practiceOperation ?? ('base' as const),
-          },
-        }));
+        const sanitized = ensureDefaultProfileV3(
+          parsed.map((p) => ({
+            ...p,
+            defaultAvatar: getProfileDefaultAvatar(p),
+            unlockedStickers: p.unlockedStickers ?? [],
+            multStats: {
+              ...p.multStats,
+              practiceOperation: p.multStats.practiceOperation ?? ('base' as const),
+            },
+            plusMinusStats: {
+              ...p.plusMinusStats,
+              practiceOperation: p.plusMinusStats.practiceOperation ?? ('base' as const),
+            },
+          }))
+        );
         const savedActiveId = window.localStorage.getItem(V3_ACTIVE_PROFILE_ID_KEY);
         const exists = sanitized.some((p) => p.id === savedActiveId);
         const activeProfileId = exists && savedActiveId ? savedActiveId : sanitized[0].id;
@@ -166,17 +253,19 @@ export function loadV3ProfilesAndActiveId(): {
     if (checkHasV2Data()) {
       const autoImport = importProfilesFromV2();
       if (autoImport.success && autoImport.profiles.length > 0) {
+        const withDefault = ensureDefaultProfileV3(autoImport.profiles);
         return {
-          profiles: autoImport.profiles,
-          activeProfileId: autoImport.profiles[0].id,
+          profiles: withDefault,
+          activeProfileId: withDefault[0].id,
         };
       }
     }
   } catch {}
 
   const initial = createNewProfileV3();
-  saveV3ProfilesAndActiveId([initial], initial.id);
-  return { profiles: [initial], activeProfileId: initial.id };
+  const initialProfiles = ensureDefaultProfileV3([initial]);
+  saveV3ProfilesAndActiveId(initialProfiles, initial.id);
+  return { profiles: initialProfiles, activeProfileId: initial.id };
 }
 
 export function saveV3ProfilesAndActiveId(

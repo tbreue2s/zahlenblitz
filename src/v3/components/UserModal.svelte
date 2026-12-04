@@ -359,6 +359,11 @@
               <div class="truncate">
                 <div class="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5 truncate">
                   <span>{prof.name}</span>
+                  {#if prof.isDefault}
+                    <span class="text-[10px] font-black text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/50 px-1.5 rounded">
+                      Ohne Speichern
+                    </span>
+                  {/if}
                   {#if isCurrent}
                     <span class="text-[10px] font-black text-indigo-600 dark:text-indigo-400 bg-indigo-100 dark:bg-indigo-900/60 px-1.5 rounded">
                       Aktiv
@@ -366,7 +371,9 @@
                   {/if}
                 </div>
                 <div class="text-[10px] text-slate-400 font-semibold">
-                  ⭐ {prof.multStats.stars + prof.plusMinusStats.stars} gesammelte Sterne
+                  {prof.isDefault
+                    ? '🔓 Alles freigeschaltet · Kein Spielstand'
+                    : `⭐ ${prof.multStats.stars + prof.plusMinusStats.stars} gesammelte Sterne`}
                 </div>
               </div>
             </button>
@@ -388,7 +395,7 @@
               >
                 ✏️
               </button>
-              {#if profiles.length > 1}
+              {#if !prof.isDefault && profiles.length > 1}
                 <button
                   type="button"
                   onclick={() => (profToDelete = prof)}
@@ -433,6 +440,7 @@
           </div>
 
           <!-- Lernpfad-Einstellung: Geführt vs. Freie Weltenwahl -->
+          {#if !prof.isDefault}
           <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
             <div>
               <span class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 block">
@@ -469,6 +477,7 @@
               </button>
             </div>
           </div>
+          {/if}
         </div>
       {/each}
     </div>

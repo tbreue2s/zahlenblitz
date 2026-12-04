@@ -25,6 +25,7 @@
     facts: FactFamily[];
     currentHighscore: number;
     soundEnabled: boolean;
+    onToggleSound?: () => void;
     freeWorldChoice?: boolean;
     practiceOperation?: PracticeOperation;
     practiceWorldScope?: PracticeWorldScope;
@@ -37,6 +38,7 @@
     facts,
     currentHighscore,
     soundEnabled,
+    onToggleSound,
     freeWorldChoice = false,
     practiceOperation = 'base',
     practiceWorldScope,
@@ -234,9 +236,27 @@
       <span class="tabular-nums font-mono text-sm">{secondsLeft}s</span>
     </div>
 
-    <!-- Live Score -->
-    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 font-extrabold border border-indigo-200 dark:border-indigo-800">
-      <span>⚡ {score}</span>
+    <!-- Live Score & Ton-Toggle -->
+    <div class="flex items-center gap-2">
+      {#if onToggleSound}
+        <button
+          type="button"
+          onclick={onToggleSound}
+          class="w-7 h-7 rounded-full flex items-center justify-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer transition active:scale-95"
+          title={soundEnabled ? 'Ton stumm' : 'Ton an'}
+          aria-label={soundEnabled ? 'Ton stumm schalten' : 'Ton einschalten'}
+        >
+          {#if soundEnabled}
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 5.5a9 9 0 010 13"/></svg>
+          {:else}
+            <svg class="w-3.5 h-3.5 opacity-55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+          {/if}
+        </button>
+      {/if}
+
+      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 font-extrabold border border-indigo-200 dark:border-indigo-800">
+        <span>⚡ {score}</span>
+      </div>
     </div>
   </div>
 

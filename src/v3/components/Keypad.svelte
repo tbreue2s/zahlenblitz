@@ -20,9 +20,7 @@
     onSubmit,
   }: Props = $props();
 
-  const digitsRow1 = ['1', '2', '3'];
-  const digitsRow2 = ['4', '5', '6'];
-  const digitsRow3 = ['7', '8', '9'];
+  const digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
   function handleDigitClick(d: string) {
     if (disabled) return;
@@ -64,12 +62,13 @@
   });
 </script>
 
-<div class="w-full max-w-md mx-auto select-none" role="group" aria-label="Ziffernblock">
-  <div class="grid grid-cols-3 gap-2 sm:gap-2.5">
-    {#each digitsRow1 as d (d)}
+<div class="w-full max-w-md mx-auto select-none space-y-2.5" role="group" aria-label="Ziffernreihe">
+  <!-- Ziffern 0 bis 9 in einer Reihe -->
+  <div class="grid grid-cols-10 gap-1 sm:gap-1.5">
+    {#each digits as d (d)}
       <button
         type="button"
-        class="key-btn"
+        class="key-btn digit-btn"
         {disabled}
         onclick={() => handleDigitClick(d)}
         aria-label="Ziffer {d}"
@@ -77,31 +76,10 @@
         {d}
       </button>
     {/each}
+  </div>
 
-    {#each digitsRow2 as d (d)}
-      <button
-        type="button"
-        class="key-btn"
-        {disabled}
-        onclick={() => handleDigitClick(d)}
-        aria-label="Ziffer {d}"
-      >
-        {d}
-      </button>
-    {/each}
-
-    {#each digitsRow3 as d (d)}
-      <button
-        type="button"
-        class="key-btn"
-        {disabled}
-        onclick={() => handleDigitClick(d)}
-        aria-label="Ziffer {d}"
-      >
-        {d}
-      </button>
-    {/each}
-
+  <!-- Aktions-Tasten: Löschen & Prüfen -->
+  <div class="grid grid-cols-2 gap-2 sm:gap-2.5">
     <!-- Löschen-Taste -->
     <button
       type="button"
@@ -111,19 +89,8 @@
       aria-label="Löschen"
       title="Letzte Ziffer löschen"
     >
-      <span class="text-xl">⌫</span>
-      <span class="text-[10px] font-bold block -mt-1">Löschen</span>
-    </button>
-
-    <!-- Ziffer 0 -->
-    <button
-      type="button"
-      class="key-btn"
-      {disabled}
-      onclick={() => handleDigitClick('0')}
-      aria-label="Ziffer 0"
-    >
-      0
+      <span class="text-lg sm:text-xl">⌫</span>
+      <span class="text-xs sm:text-sm font-bold">Löschen</span>
     </button>
 
     <!-- Prüfen-Taste -->
@@ -139,21 +106,19 @@
       aria-label="Antwort prüfen"
       title="Antwort prüfen"
     >
-      <span class="text-2xl font-black">✓</span>
-      <span class="text-[10px] font-bold block -mt-1">Prüfen</span>
+      <span class="text-lg sm:text-xl font-black">✓</span>
+      <span class="text-xs sm:text-sm font-bold">Prüfen</span>
     </button>
   </div>
 </div>
 
 <style>
   .key-btn {
-    min-height: 56px;
-    border-radius: 16px;
-    font-size: 1.6rem;
+    min-height: 48px;
+    border-radius: 14px;
     font-weight: 800;
     cursor: pointer;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
     touch-action: manipulation;
@@ -162,6 +127,28 @@
     background: #ffffff;
     color: #0f172a;
     box-shadow: 0 3px 0 #cbd5e1;
+  }
+
+  .digit-btn {
+    min-width: 0;
+    padding: 0;
+    font-size: 1.25rem;
+  }
+
+  @media (min-width: 640px) {
+    .key-btn {
+      min-height: 52px;
+      border-radius: 16px;
+    }
+
+    .digit-btn {
+      font-size: 1.4rem;
+    }
+  }
+
+  .action-btn {
+    flex-direction: row;
+    gap: 0.4rem;
   }
 
   :global(.dark) .key-btn {
