@@ -128,7 +128,7 @@
 
   <!-- 11x11 Matrix Grid -->
   <div class="w-full overflow-x-auto pb-1">
-    <div class="grid grid-cols-11 gap-0.5 sm:gap-1 min-w-[280px] max-w-sm mx-auto p-2 bg-[#f6f7f9] dark:bg-[#111113] rounded-[20px] select-none">
+    <div class="grid grid-cols-11 gap-0.5 sm:gap-1 min-w-[280px] max-w-sm md:max-w-md mx-auto p-2 bg-[#f6f7f9] dark:bg-[#111113] rounded-[20px] select-none">
       
       <!-- Obere linke Ecke (Operator) -->
       <button

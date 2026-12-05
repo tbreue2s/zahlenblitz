@@ -213,7 +213,7 @@
   });
 </script>
 
-<div class="w-full max-w-md mx-auto space-y-4 pb-6 select-none animate-fade-in">
+<div class="w-full max-w-md md:max-w-2xl lg:max-w-3xl mx-auto space-y-4 pb-6 select-none animate-fade-in">
   <!-- Top Nav: Abbruch, Timer & Live-Score -->
   <div class="flex items-center justify-between gap-3 text-xs">
     <button

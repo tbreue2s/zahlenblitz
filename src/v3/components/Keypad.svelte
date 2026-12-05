@@ -68,7 +68,7 @@
   });
 </script>
 
-<div class="w-full max-w-md mx-auto select-none space-y-2.5" role="group" aria-label="Ziffernreihe">
+<div class="w-full max-w-md md:max-w-2xl lg:max-w-3xl mx-auto select-none space-y-2.5" role="group" aria-label="Ziffernreihe">
   <!-- Ziffern 0 bis 9 in einer Reihe -->
   <div class="grid grid-cols-10 gap-1 sm:gap-1.5">
     {#each digits as d (d)}

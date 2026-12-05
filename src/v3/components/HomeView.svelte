@@ -281,7 +281,7 @@
   }
 </script>
 
-<div class="w-full max-w-lg mx-auto space-y-3.5 pb-8 text-[#0f1115] dark:text-white">
+<div class="w-full max-w-lg md:max-w-3xl lg:max-w-4xl mx-auto space-y-3.5 pb-8 text-[#0f1115] dark:text-white">
   <!-- 1. KOPFZEILE MIT PROFIL, STERNEN & EINSTELLUNGEN -->
   <header class="flex items-center justify-between px-1 pt-1 relative">
     <!-- Profil-Button -->

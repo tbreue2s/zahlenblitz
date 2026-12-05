@@ -283,7 +283,7 @@
   }
 </script>
 
-<div class="w-full max-w-md landscape:max-w-3xl mx-auto space-y-3 sm:space-y-4 pb-6">
+<div class="w-full max-w-md md:max-w-2xl lg:max-w-3xl mx-auto space-y-3 sm:space-y-4 pb-6">
   {#if !sessionFinished && currentTask && equationParts}
     <!-- Top Nav: Abbruch, Fortschritt & Zähler -->
     <div class="flex items-center justify-between gap-3 text-xs">
@@ -342,7 +342,7 @@
     </div>
 
     <!-- Aufgabenbereich -->
-    <div class="landscape:grid landscape:grid-cols-2 landscape:gap-4 landscape:items-center">
+    <div class="space-y-3 sm:space-y-4">
       <!-- Große Aufgabenkarte -->
       <div
         class="bg-white dark:bg-[#1c1c1e] rounded-3xl p-5 sm:p-6 border-2 shadow-sm text-center relative transition-all duration-200 {
@@ -480,7 +480,7 @@
       </div>
 
       <!-- Ziffernblock -->
-      <div class="mt-3 landscape:mt-0">
+      <div class="mt-3">
         <Keypad
           disabled={feedbackState !== 'idle'}
           {canSubmit}

@@ -199,16 +199,68 @@
     moveField(1);
   }
 
+  function shouldAutoAdvance(field: FieldKey, nextVal: string): boolean {
+    if (field === 'erg') return false; // Endergebnis muss immer bestätigt werden
+
+    if (FACTOR_FIELDS.has(field)) {
+      // Faktoren 2..9 sind immer einstellig; bei '1' könnte noch '10' folgen
+      if (nextVal.length >= 2) return true;
+      return nextVal !== '1';
+    }
+
+    if (field === 'p1' || field === 'p2') {
+      const fKey = field === 'p1' ? 'f1' : 'f2';
+      const bKey = field === 'p1' ? 'b1' : 'b2';
+      const fVal = Number.parseInt(fields[fKey], 10);
+      const bVal = Number.parseInt(fields[bKey], 10);
+      if (Number.isFinite(fVal) && Number.isFinite(bVal) && fVal >= 1 && bVal >= 1) {
+        const expectedLen = String(fVal * bVal).length;
+        return nextVal.length >= expectedLen;
+      }
+      return false;
+    }
+
+    if (field === 'r1') {
+      const p1Str = fields.p1;
+      const p2Str = fields.p2;
+      if (!p1Str || !p2Str) return false;
+      const maxLen = Math.max(p1Str.length, p2Str.length);
+      if (nextVal.length >= maxLen) return true;
+      const matchesP1 =
+        nextVal === p1Str && !(p2Str.startsWith(nextVal) && p2Str.length > nextVal.length);
+      const matchesP2 =
+        nextVal === p2Str && !(p1Str.startsWith(nextVal) && p1Str.length > nextVal.length);
+      return matchesP1 || matchesP2;
+    }
+
+    if (field === 'r2') {
+      const p1Str = fields.p1;
+      const p2Str = fields.p2;
+      if (!p1Str || !p2Str) return false;
+      let expectedLen = Math.max(p1Str.length, p2Str.length);
+      if (fields.r1 === p1Str) expectedLen = p2Str.length;
+      else if (fields.r1 === p2Str) expectedLen = p1Str.length;
+      return nextVal.length >= expectedLen;
+    }
+
+    return false;
+  }
+
   function handleDigit(digit: string) {
     if (isInputLocked) return;
     const maxLen = FACTOR_FIELDS.has(activeField) ? 2 : 3;
     const cur = fields[activeField];
     if (cur.length >= maxLen) return;
-    fields[activeField] = cur === '0' ? digit : cur + digit;
+    const nextVal = cur === '0' ? digit : cur + digit;
+    fields[activeField] = nextVal;
     if (feedbackState === 'error') {
       feedbackState = 'idle';
     }
     playKeyTap(soundEnabled);
+
+    if (shouldAutoAdvance(activeField, nextVal)) {
+      advanceToNextEmptyOrNext();
+    }
   }
 
   function handleDelete() {
@@ -328,7 +380,7 @@
   </button>
 {/snippet}
 
-<div class="w-full max-w-md landscape:max-w-3xl mx-auto space-y-3 sm:space-y-4 pb-6">
+<div class="w-full max-w-md md:max-w-2xl lg:max-w-3xl mx-auto space-y-3 sm:space-y-4 pb-6">
   {#if !sessionFinished && currentFact}
     <!-- Top Nav -->
     <div class="flex items-center justify-between gap-3 text-xs">
@@ -370,7 +422,7 @@
       </div>
     </div>
 
-    <div class="landscape:grid landscape:grid-cols-2 landscape:gap-4 landscape:items-start">
+    <div class="space-y-3 sm:space-y-4">
       <!-- Aufgabenkarte -->
       <div
         class="bg-white dark:bg-[#1c1c1e] rounded-3xl p-4 sm:p-5 border-2 shadow-sm text-center space-y-3 transition-all duration-200 {
@@ -589,7 +641,7 @@
       </div>
 
       <!-- Ziffernblock -->
-      <div class="mt-3 landscape:mt-0">
+      <div class="mt-3">
         <Keypad
           disabled={isInputLocked}
           {canSubmit}
