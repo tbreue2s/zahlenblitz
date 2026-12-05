@@ -9,6 +9,7 @@
   import { hapticCelebration, hapticError, hapticSuccess } from '../lib/haptics';
   import {
     evaluateKernaufgabenDerivation,
+    getKernaufgabenDecomposition,
     getMontessoriColor,
     type DeriveEvaluationResult,
   } from '../lib/montessori';
@@ -203,9 +204,19 @@
     if (field === 'erg') return false; // Endergebnis muss immer bestätigt werden
 
     if (FACTOR_FIELDS.has(field)) {
-      // Faktoren 2..9 sind immer einstellig; bei '1' könnte noch '10' folgen
       if (nextVal.length >= 2) return true;
-      return nextVal !== '1';
+      if (nextVal !== '1') return true;
+      // Prüfen, ob in diesem Feld logisch eine 10 erwartet wird (sonst direkt bei 1 weiterspringen)
+      if (!currentFact) return false;
+      const decomp = getKernaufgabenDecomposition(currentFact.a, currentFact.b);
+      if (field === 'f1') {
+        return decomp ? decomp.firstFactor !== 10 : currentFact.a !== 10;
+      }
+      if (field === 'f2') {
+        return decomp ? decomp.secondFactor !== 10 : currentFact.a !== 10;
+      }
+      // b1, b2: 10 wird nur erwartet, wenn der zweite Faktor der Aufgabe 10 ist
+      return currentFact.b !== 10;
     }
 
     if (field === 'p1' || field === 'p2') {
