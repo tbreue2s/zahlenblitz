@@ -46,6 +46,17 @@
     onSubmit();
   }
 
+  function handlePointerDown(event: PointerEvent, action: () => void) {
+    event.preventDefault();
+    action();
+  }
+
+  function handleKeyboardClick(event: MouseEvent, action: () => void) {
+    // Pointer-Eingaben werden bereits direkt über onpointerdown verarbeitet
+    if (event.detail !== 0) return;
+    action();
+  }
+
   function handleKeydown(event: KeyboardEvent) {
     if (disabled) return;
     if (event.key >= '0' && event.key <= '9') {
@@ -76,7 +87,8 @@
         type="button"
         class="key-btn digit-btn"
         {disabled}
-        onclick={() => handleDigitClick(d)}
+        onpointerdown={(e) => handlePointerDown(e, () => handleDigitClick(d))}
+        onclick={(e) => handleKeyboardClick(e, () => handleDigitClick(d))}
         aria-label="Ziffer {d}"
       >
         {d}
@@ -91,7 +103,8 @@
       type="button"
       class="key-btn action-btn bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 disabled:opacity-40"
       disabled={disabled || !canDelete}
-      onclick={handleDeleteClick}
+      onpointerdown={(e) => handlePointerDown(e, handleDeleteClick)}
+      onclick={(e) => handleKeyboardClick(e, handleDeleteClick)}
       aria-label="Löschen"
       title="Letzte Ziffer löschen"
     >
@@ -110,7 +123,8 @@
           : 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-300 dark:border-slate-700 opacity-60'
       }"
       disabled={disabled || !canSubmit}
-      onclick={handleSubmitClick}
+      onpointerdown={(e) => handlePointerDown(e, handleSubmitClick)}
+      onclick={(e) => handleKeyboardClick(e, handleSubmitClick)}
       aria-label={submitLabel}
       title={submitLabel}
     >
@@ -130,7 +144,7 @@
     align-items: center;
     justify-content: center;
     touch-action: manipulation;
-    transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+    transition: transform 0.05s ease;
     border: 1.5px solid #e2e8f0;
     background: #ffffff;
     color: #0f172a;
@@ -179,17 +193,7 @@
     cursor: not-allowed;
   }
 
-  @keyframes submit-glow {
-    0%, 100% {
-      box-shadow: 0 3px 0 #047857, 0 0 8px rgba(16, 185, 129, 0.4);
-    }
-    50% {
-      box-shadow: 0 3px 0 #047857, 0 0 20px rgba(16, 185, 129, 0.85);
-      transform: scale(1.02);
-    }
-  }
-
   .submit-ready {
-    animation: submit-glow 1.2s ease-in-out infinite;
+    box-shadow: 0 3px 0 #047857;
   }
 </style>

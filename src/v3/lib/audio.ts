@@ -26,7 +26,6 @@ export function triggerHaptic(pattern: number | number[]): void {
 }
 
 export function playKeyTap(soundEnabled: boolean): void {
-  triggerHaptic(8);
   if (!soundEnabled) return;
 
   const ctx = getAudioContext();
@@ -51,7 +50,6 @@ export function playKeyTap(soundEnabled: boolean): void {
 }
 
 export function playSuccessSound(soundEnabled: boolean, isBlitz = false): void {
-  triggerHaptic(isBlitz ? [12, 40, 20] : 16);
   if (!soundEnabled) return;
 
   const ctx = getAudioContext();
@@ -101,7 +99,6 @@ export function playSuccessSound(soundEnabled: boolean, isBlitz = false): void {
 }
 
 export function playErrorSound(soundEnabled: boolean): void {
-  triggerHaptic([40, 60, 40]);
   if (!soundEnabled) return;
 
   const ctx = getAudioContext();
@@ -126,7 +123,6 @@ export function playErrorSound(soundEnabled: boolean): void {
 }
 
 export function playCelebrationSound(soundEnabled: boolean): void {
-  triggerHaptic([30, 60, 30, 60, 50]);
   if (!soundEnabled) return;
 
   const ctx = getAudioContext();
