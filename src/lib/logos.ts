@@ -83,10 +83,16 @@ export function getLogoSvgMarkup(variant: LogoVariantId, size = 120): string {
       <stop offset="0%" stop-color="#0284C7" />
       <stop offset="100%" stop-color="#1E3A8A" />
     </linearGradient>
-    <linearGradient id="pengBadge" x1="0" y1="70" x2="0" y2="96" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E0F2FE" />
-      <stop offset="100%" stop-color="#BAE6FD" />
+    <linearGradient id="pengBolt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FEF08A" />
+      <stop offset="50%" stop-color="#FACC15" />
+      <stop offset="100%" stop-color="#EA580C" />
     </linearGradient>
+    <radialGradient id="pengBoltGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#FDE047" stop-opacity="0.55" />
+      <stop offset="65%" stop-color="#FACC15" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#FACC15" stop-opacity="0" />
+    </radialGradient>
   </defs>
   <rect width="120" height="120" rx="28" fill="url(#pengBg)" />
   <circle cx="20" cy="24" r="2.5" fill="url(#gWhite_${variant})" opacity="0.8" />
@@ -115,9 +121,9 @@ export function getLogoSvgMarkup(variant: LogoVariantId, size = 120): string {
   <!-- Roter Schal -->
   <path d="M32 61C46 66 74 66 88 61L86 69C72 73 48 73 34 69Z" fill="url(#gRed_${variant})" />
   <path d="M70 66L75 80L65 79Z" fill="url(#gRed_${variant})" />
-  <!-- 1x1 Bauch-Badge -->
-  <rect x="37" y="72" width="46" height="24" rx="12" fill="url(#pengBadge)" stroke="#0284C7" stroke-width="2" />
-  <text x="60" y="89" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="18" fill="url(#gDark_${variant})">1·1</text>
+  <!-- ZahlenBlitz Bauch-Blitz mit weichem Glow -->
+  <circle cx="60" cy="84.5" r="15" fill="url(#pengBoltGlow)" />
+  <path d="M62 75L53.5 85.5H59.2L57.2 94.5L66.8 83.2H60.5L62 75Z" fill="url(#pengBolt)" stroke="#B45309" stroke-width="1.2" stroke-linejoin="round" />
 </svg>`;
 
     case 'otter':
