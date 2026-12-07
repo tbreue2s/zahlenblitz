@@ -241,7 +241,7 @@
   }
 
   function handleRecordHighscore(newScore: number) {
-    if (activeProfile.isDefault) return;
+    if (activeProfile.trackProgress === false) return;
     updateActiveProfile((prof) => {
       const mode = prof.activeGameMode ?? 'mult';
       if (mode === 'mult') {
@@ -264,7 +264,7 @@
   }
 
   function handleAddStars(additionalStars: number) {
-    if (activeProfile.isDefault) return;
+    if (activeProfile.trackProgress === false) return;
     if (additionalStars > 0) {
       highlightStars = true;
     }
@@ -295,7 +295,7 @@
     newBadge?: string,
     newAvatar?: string
   ) {
-    if (activeProfile.isDefault) return;
+    if (activeProfile.trackProgress === false) return;
     updateActiveProfile((prof) => {
       const isMult = prof.activeGameMode === 'mult';
       const updatedMultStats = isMult
@@ -342,7 +342,7 @@
   }
 
   function handleDeriveTaskCompleted(starsEarned: number) {
-    if (activeProfile.isDefault) return;
+    if (activeProfile.trackProgress === false) return;
     if (starsEarned > 0) {
       highlightStars = true;
     }
@@ -408,7 +408,7 @@
     isCorrect: boolean,
     isFast: boolean
   ) {
-    if (activeProfile.isDefault) return;
+    if (activeProfile.trackProgress === false) return;
     updateActiveProfile((prof) => {
       const mode = prof.activeGameMode ?? 'mult';
       if (mode === 'mult') {
@@ -488,8 +488,6 @@
   }
 
   function handleDeleteProfile(id: string) {
-    const target = profiles.find((p) => p.id === id);
-    if (target?.isDefault) return;
     const remaining = profiles.filter((p) => p.id !== id);
     if (remaining.length === 0) {
       const fresh = createNewProfileV3('Spieler 1', '🐧');
@@ -498,6 +496,13 @@
       const nextActive = activeProfileId === id ? remaining[0].id : activeProfileId;
       persistAll(remaining, nextActive);
     }
+  }
+
+  function handleToggleTrackProgress(profileId: string, trackProgress: boolean) {
+    const next = profiles.map((p) =>
+      p.id === profileId ? { ...p, trackProgress } : p
+    );
+    persistAll(next, activeProfileId);
   }
 
   function handleSwitchProfileGameMode(profileId: string, nextMode: GameMode) {
@@ -647,6 +652,7 @@
       activeProfileId={activeProfile.id}
       onSwitchProfileGameMode={handleSwitchProfileGameMode}
       onToggleFreeWorldChoice={handleToggleFreeWorldChoice}
+      onToggleTrackProgress={handleToggleTrackProgress}
       onSelectProfile={handleSelectProfile}
       onCreateProfile={handleCreateProfile}
       onUpdateProfile={handleUpdateProfile}

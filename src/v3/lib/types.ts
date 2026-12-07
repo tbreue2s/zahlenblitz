@@ -103,6 +103,7 @@ export interface UserProfileV3 {
   defaultAvatar?: string;         // Standard-Profilbild (beim Anlegen oder in den Einstellungen gewählt)
   activeGameMode: GameMode;
   freeWorldChoice?: boolean;
+  trackProgress?: boolean;        // Standard: true; false = Fortschritt eingefroren & nicht sichtbar
   isDefault?: boolean;
   createdAt: number;
   multStats: UserStatsV3;

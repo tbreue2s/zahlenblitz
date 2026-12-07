@@ -147,21 +147,19 @@ function sanitizeDefaultGuestProfile(prof: UserProfileV3, mode: GameMode): UserP
 }
 
 export function ensureDefaultProfileV3(profiles: UserProfileV3[]): UserProfileV3[] {
-  // Entferne evtl. altes einzelnes Default-Profil
-  const filtered = profiles.filter((p) => p.id !== 'default_user_v3');
-  const mapped = filtered.map((p) => {
-    if (p.id === DEFAULT_MULT_PROFILE_ID) return sanitizeDefaultGuestProfile(p, 'mult');
-    if (p.id === DEFAULT_PM_PROFILE_ID) return sanitizeDefaultGuestProfile(p, 'plusminus');
-    return p;
-  });
+  // Entferne frühere Gast-/"Ohne Speichern"-Profile
+  const filtered = profiles.filter(
+    (p) =>
+      p.id !== 'default_user_v3' &&
+      p.id !== DEFAULT_MULT_PROFILE_ID &&
+      p.id !== DEFAULT_PM_PROFILE_ID &&
+      !p.isDefault
+  );
 
-  if (!mapped.some((p) => p.id === DEFAULT_MULT_PROFILE_ID)) {
-    mapped.push(createDefaultGuestProfileV3('mult'));
+  if (filtered.length === 0) {
+    return [createNewProfileV3('Spieler 1', '🦊', 'plusminus')];
   }
-  if (!mapped.some((p) => p.id === DEFAULT_PM_PROFILE_ID)) {
-    mapped.push(createDefaultGuestProfileV3('plusminus'));
-  }
-  return mapped;
+  return filtered;
 }
 
 export function createNewProfileV3(

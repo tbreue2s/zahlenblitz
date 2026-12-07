@@ -21,14 +21,19 @@
 
   let name = $state('');
   let selectedAvatar = $state('🦊');
-  let selectedMode = $state<GameMode>('plusminus');
+  let selectedMode = $state<GameMode | null>(null);
   let initialized = $state(false);
+  let submittedAttempt = $state(false);
+
+  let hasValidName = $derived(name.trim().length > 0);
+  let canSubmit = $derived(selectedMode !== null && hasValidName);
+  let showModeError = $derived(submittedAttempt && selectedMode === null);
+  let showNameError = $derived(submittedAttempt && !hasValidName);
 
   $effect(() => {
     if (!initialized) {
       name = initialName ?? '';
       selectedAvatar = initialAvatar ?? '🦊';
-      selectedMode = initialMode ?? 'plusminus';
       initialized = true;
     }
   });
@@ -44,9 +49,12 @@
   }
 
   function handleSubmit() {
+    if (!selectedMode || !name.trim()) {
+      submittedAttempt = true;
+      return;
+    }
     playSuccessSound(soundEnabled, false);
-    const finalName = name.trim() || (selectedMode === 'plusminus' ? 'Zahlen-Held' : '1x1 Meister');
-    onComplete(finalName, selectedAvatar, selectedMode);
+    onComplete(name.trim(), selectedAvatar, selectedMode);
   }
 </script>
 
@@ -71,14 +79,14 @@
       </p>
     </div>
 
-    <!-- 1. MODUS-AUSWAHL (Zahlen-Held ist VORBELEGT für 1. Klasse) -->
+    <!-- 1. MODUS-AUSWAHL (keine Vorauswahl) -->
     <div class="space-y-2">
       <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block px-0.5">
         1. Wähle dein Level
       </span>
 
-      <div class="grid grid-cols-1 gap-2.5">
-        <!-- Option A: Zahlen-Held (1. Klasse) - VORBELEGT -->
+      <div class="grid grid-cols-1 gap-2.5 rounded-2xl transition {showModeError ? 'p-1.5 border-2 border-rose-500 ring-2 ring-rose-500/25 bg-rose-50/40 dark:bg-rose-950/20' : ''}">
+        <!-- Option A: Zahlen-Held (1. Klasse) -->
         <button
           type="button"
           onclick={() => handleSelectMode('plusminus')}
@@ -101,7 +109,7 @@
               </span>
             </div>
             <div class="text-[11px] text-slate-600 dark:text-slate-300 font-medium mt-0.5 leading-snug">
-              Plus &amp; Minus bis 20 · Verliebte Zahlen &amp; Zehnerstopp
+              Plus &amp; Minus bis 20 · Verliebte Zahlen &amp; Zehnerstopp (für die 1. Klasse)
             </div>
           </div>
         </button>
@@ -129,11 +137,16 @@
               </span>
             </div>
             <div class="text-[11px] text-slate-600 dark:text-slate-300 font-medium mt-0.5 leading-snug">
-              Malnehmen &amp; Geteilt bis 100 · Kernaufgaben &amp; Königsreihen
+              Malnehmen &amp; Geteilt bis 100 · Kernaufgaben &amp; Königsreihen (ab 2. Klasse)
             </div>
           </div>
         </button>
       </div>
+      {#if showModeError}
+        <p class="text-xs font-bold text-rose-600 dark:text-rose-400 m-0 px-0.5">
+          Bitte wähle zuerst aus, ob du mit Zahlen-Held (1. Klasse) oder 1x1 Meister (2. &amp; 3. Klasse) starten möchtest.
+        </p>
+      {/if}
     </div>
 
     <!-- 2. NAME DES KINDES -->
@@ -144,10 +157,15 @@
       <input
         type="text"
         bind:value={name}
-        placeholder={selectedMode === 'plusminus' ? 'Z.B. Leo oder Sophie' : 'Z.B. Maya oder Felix'}
+        placeholder="Z.B. Leo, Sophie, Maya oder Felix"
         maxlength={20}
-        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm font-bold text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 text-sm font-bold text-slate-900 dark:text-white focus:outline-hidden {showNameError ? 'border-2 border-rose-500 ring-2 ring-rose-500/25' : 'border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500'}"
       />
+      {#if showNameError}
+        <p class="text-xs font-bold text-rose-600 dark:text-rose-400 m-0 px-0.5">
+          Bitte gib noch deinen Namen ein.
+        </p>
+      {/if}
     </div>
 
     <!-- 3. AVATAR-AUSWAHL -->
@@ -178,7 +196,8 @@
       <button
         type="button"
         onclick={handleSubmit}
-        class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-sm flex items-center justify-center gap-2 shadow-md transition btn-calm-primary cursor-pointer border-none"
+        aria-disabled={!canSubmit}
+        class="w-full py-3 px-4 rounded-xl font-black text-sm flex items-center justify-center gap-2 shadow-md transition btn-calm-primary cursor-pointer border-none {canSubmit ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}"
       >
         <span>Los geht's!</span>
         <span>🚀</span>

@@ -21,6 +21,7 @@
     onRestoreProfile: (prof: UserProfileV3) => void;
     onImportSuccess: (imported: UserProfileV3[]) => void;
     onToggleFreeWorldChoice?: (profileId: string, freeChoice: boolean) => void;
+    onToggleTrackProgress?: (profileId: string, trackProgress: boolean) => void;
     onClose: () => void;
   }
 
@@ -35,12 +36,14 @@
     onRestoreProfile,
     onImportSuccess,
     onToggleFreeWorldChoice,
+    onToggleTrackProgress,
     onClose,
   }: Props = $props();
 
   let profToDelete = $state<UserProfileV3 | null>(null);
   let deletedStack = $state<UserProfileV3[]>([]);
 
+  let showCreateModal = $state(false);
   let newName = $state('');
   let selectedAvatar = $state(AVAILABLE_AVATARS[0]);
   let newPlayerMode = $state<GameMode>('plusminus');
@@ -62,10 +65,18 @@
   let pendingConflict = $state<PendingConflict | null>(null);
   let fileInputEl: HTMLInputElement | null = $state(null);
 
+  function openCreateModal() {
+    newName = '';
+    selectedAvatar = AVAILABLE_AVATARS[0];
+    newPlayerMode = 'plusminus';
+    showCreateModal = true;
+  }
+
   function handleCreate() {
     if (!newName.trim()) return;
     onCreateProfile(newName.trim(), selectedAvatar, newPlayerMode);
     newName = '';
+    showCreateModal = false;
   }
 
   function startEdit(prof: UserProfileV3) {
@@ -262,15 +273,25 @@
 
     <!-- 1. SPIELER-LISTE -->
     <div class="space-y-2.5">
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block">
-          Aktive Spieler
-        </span>
-        {#if deletedStack.length > 0}
-          <span class="text-[10px] text-amber-600 dark:text-amber-400 font-bold">
-            {deletedStack.length} im Papierkorb
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block">
+            Aktive Spieler
           </span>
-        {/if}
+          {#if deletedStack.length > 0}
+            <span class="text-[10px] text-amber-600 dark:text-amber-400 font-bold">
+              {deletedStack.length} im Papierkorb
+            </span>
+          {/if}
+        </div>
+        <button
+          type="button"
+          onclick={openCreateModal}
+          class="px-2.5 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-extrabold border-none cursor-pointer shadow-2xs transition flex items-center gap-1"
+        >
+          <span>+</span>
+          <span>Neuer Spieler</span>
+        </button>
       </div>
 
       <!-- RÜCKGÄNGIG-BANNER FÜR GELÖSCHTE SPIELER -->
@@ -306,41 +327,7 @@
         </div>
       {/if}
 
-      <!-- BESTÄTIGUNGSDIALOG VOR DEM LÖSCHEN -->
-      {#if profToDelete}
-        <div class="p-4 bg-rose-50 dark:bg-rose-950/60 rounded-2xl border-2 border-rose-300 dark:border-rose-800 space-y-3 animate-fade-in shadow-md">
-          <div class="flex items-center gap-2 text-rose-800 dark:text-rose-200">
-            <span class="text-xl">⚠️</span>
-            <span class="text-xs font-black">Spieler wirklich löschen?</span>
-          </div>
-          <p class="text-xs text-rose-900 dark:text-rose-100 m-0 leading-relaxed">
-            Möchtest du das Profil von <strong>„{profToDelete.name}“</strong> {profToDelete.avatar} wirklich löschen? Alle gesammelten Sterne und Fortschritte dieses Profils gehen verloren.
-          </p>
-          <div class="flex gap-2 pt-1">
-            <button
-              type="button"
-              onclick={() => (profToDelete = null)}
-              class="flex-1 py-2 px-3 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold border-none cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600"
-            >
-              Abbrechen
-            </button>
-            <button
-              type="button"
-              onclick={() => {
-                const target = profToDelete;
-                profToDelete = null;
-                if (target) {
-                  deletedStack = [...deletedStack, target];
-                  onDeleteProfile(target.id);
-                }
-              }}
-              class="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black border-none cursor-pointer shadow-xs"
-            >
-              Löschen bestätigen
-            </button>
-          </div>
-        </div>
-      {/if}
+      <!-- Spieler-Karten -->
 
       {#each profiles as prof (prof.id)}
         {@const isCurrent = prof.id === activeProfileId}
@@ -359,9 +346,9 @@
               <div class="truncate">
                 <div class="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5 truncate">
                   <span>{prof.name}</span>
-                  {#if prof.isDefault}
-                    <span class="text-[10px] font-black text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/50 px-1.5 rounded">
-                      Ohne Speichern
+                  {#if prof.trackProgress === false}
+                    <span class="text-[10px] font-black text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/50 px-1.5 rounded">
+                      Pausiert
                     </span>
                   {/if}
                   {#if isCurrent}
@@ -371,8 +358,8 @@
                   {/if}
                 </div>
                 <div class="text-[10px] text-slate-400 font-semibold">
-                  {prof.isDefault
-                    ? '🔓 Alles freigeschaltet · Kein Spielstand'
+                  {prof.trackProgress === false
+                    ? '⏸️ Fortschritt eingefroren'
                     : `⭐ ${prof.multStats.stars + prof.plusMinusStats.stars} gesammelte Sterne`}
                 </div>
               </div>
@@ -395,7 +382,7 @@
               >
                 ✏️
               </button>
-              {#if !prof.isDefault && profiles.length > 1}
+              {#if profiles.length > 1}
                 <button
                   type="button"
                   onclick={() => (profToDelete = prof)}
@@ -440,7 +427,6 @@
           </div>
 
           <!-- Lernpfad-Einstellung: Geführt vs. Freie Weltenwahl -->
-          {#if !prof.isDefault}
           <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
             <div>
               <span class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 block">
@@ -477,96 +463,46 @@
               </button>
             </div>
           </div>
-          {/if}
+
+          <!-- Fortschritt tracken: Aktiv vs. Eingefroren -->
+          <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div>
+              <span class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 block">
+                Fortschritt:
+              </span>
+              <span class="text-[9px] text-slate-400 block">
+                {prof.trackProgress === false ? 'Eingefroren & ausgeblendet' : 'Wird gespeichert'}
+              </span>
+            </div>
+            <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40">
+              <button
+                type="button"
+                onclick={() => onToggleTrackProgress?.(prof.id, true)}
+                class="px-2 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
+                  prof.trackProgress !== false
+                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }"
+                title="Fortschritt weiter aufzeichnen"
+              >
+                📊 Aktiv
+              </button>
+              <button
+                type="button"
+                onclick={() => onToggleTrackProgress?.(prof.id, false)}
+                class="px-2 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
+                  prof.trackProgress === false
+                    ? 'bg-amber-600 text-white shadow-2xs'
+                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }"
+                title="Fortschritt einfrieren und in der Hauptansicht ausblenden"
+              >
+                ⏸️ Pausieren
+              </button>
+            </div>
+          </div>
         </div>
       {/each}
-    </div>
-
-    <!-- 2. EDITING MODAL / FORM -->
-    {#if editingProfileId}
-      <div class="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2">
-        <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">Profil bearbeiten</span>
-        <input
-          type="text"
-          bind:value={editNameInput}
-          class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold"
-          placeholder="Name"
-        />
-        <div class="flex gap-1.5 overflow-x-auto py-1">
-          {#each AVAILABLE_AVATARS as av}
-            <button
-              type="button"
-              onclick={() => (editAvatarInput = av)}
-              class="p-1.5 text-lg rounded-xl border {editAvatarInput === av ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950' : 'border-transparent'}"
-            >
-              {av}
-            </button>
-          {/each}
-        </div>
-        <div class="flex gap-2 pt-1">
-          <button
-            type="button"
-            onclick={() => (editingProfileId = null)}
-            class="flex-1 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold"
-          >
-            Abbrechen
-          </button>
-          <button
-            type="button"
-            onclick={saveEdit}
-            class="flex-1 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold"
-          >
-            Speichern
-          </button>
-        </div>
-      </div>
-    {/if}
-
-    <!-- 3. NEUEN SPIELER ANLEGEN -->
-    <div class="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200/80 dark:border-slate-700 space-y-2.5">
-      <span class="text-xs font-extrabold text-slate-800 dark:text-slate-200 block">Neuen Spieler anlegen</span>
-      <div class="flex gap-2">
-        <input
-          type="text"
-          bind:value={newName}
-          placeholder="Name des Kindes"
-          class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold"
-        />
-        <button
-          type="button"
-          onclick={handleCreate}
-          disabled={!newName.trim()}
-          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-extrabold border-none cursor-pointer"
-        >
-          Anlegen
-        </button>
-      </div>
-
-      <!-- Modus-Vorauswahl für neuen Spieler -->
-      <div class="flex gap-1.5 p-1 bg-slate-200/70 dark:bg-slate-700/60 rounded-xl text-[11px] font-bold">
-        <button
-          type="button"
-          onclick={() => (newPlayerMode = 'plusminus')}
-          class="flex-1 py-1.5 px-2 rounded-lg text-center transition cursor-pointer border-none {
-            newPlayerMode === 'plusminus'
-              ? 'bg-indigo-600 text-white shadow-2xs'
-              : 'bg-transparent text-slate-600 dark:text-slate-300'
-          }"
-        >
-          ➕ Zahlen-Held (1. Kl.)
-        </button>
-        <button
-          type="button"
-          onclick={() => (newPlayerMode = 'mult')}
-          class="flex-1 py-1.5 px-2 rounded-lg text-center transition cursor-pointer border-none {
-            newPlayerMode === 'mult'
-              ? 'bg-indigo-600 text-white shadow-2xs'
-              : 'bg-transparent text-slate-600 dark:text-slate-300'
-          }"
-        >
-          ✖️ 1x1 Meister (2./3. Kl.)
-        </button>
-      </div>
     </div>
 
     <!-- 4. BACKUP-DATEI IMPORTIEREN MIT SICHERHEITSABFRAGE -->
@@ -643,3 +579,207 @@
 
   </div>
 </div>
+
+<!-- POPUP: SPIELER LÖSCHEN -->
+{#if profToDelete}
+  <div
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-fade-in"
+    onclick={(e) => {
+      if (e.target === e.currentTarget) profToDelete = null;
+    }}
+    onkeydown={(e) => {
+      if (e.key === 'Escape') profToDelete = null;
+    }}
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Spieler wirklich löschen"
+  >
+    <div class="w-full max-w-sm bg-white dark:bg-[#1c1c1e] rounded-3xl border-2 border-rose-300 dark:border-rose-800 p-5 space-y-3.5 shadow-2xl animate-scale-up">
+      <div class="flex items-center gap-2.5 text-rose-700 dark:text-rose-300">
+        <span class="text-2xl">⚠️</span>
+        <h4 class="text-sm font-black m-0">Spieler wirklich löschen?</h4>
+      </div>
+      <p class="text-xs text-slate-700 dark:text-slate-200 m-0 leading-relaxed">
+        Möchtest du das Profil von <strong>„{profToDelete.name}“</strong> {profToDelete.avatar} wirklich löschen? Alle gesammelten Sterne und Fortschritte dieses Profils gehen verloren.
+      </p>
+      <div class="flex gap-2 pt-1">
+        <button
+          type="button"
+          onclick={() => (profToDelete = null)}
+          class="flex-1 py-2.5 px-3 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold border-none cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600"
+        >
+          Abbrechen
+        </button>
+        <button
+          type="button"
+          onclick={() => {
+            const target = profToDelete;
+            profToDelete = null;
+            if (target) {
+              deletedStack = [...deletedStack, target];
+              onDeleteProfile(target.id);
+            }
+          }}
+          class="flex-1 py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black border-none cursor-pointer shadow-xs"
+        >
+          Löschen bestätigen
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}
+
+<!-- POPUP: PROFIL BEARBEITEN -->
+{#if editingProfileId}
+  <div
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-fade-in"
+    onclick={(e) => {
+      if (e.target === e.currentTarget) editingProfileId = null;
+    }}
+    onkeydown={(e) => {
+      if (e.key === 'Escape') editingProfileId = null;
+    }}
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Profil bearbeiten"
+  >
+    <div class="w-full max-w-sm bg-white dark:bg-[#1c1c1e] rounded-3xl border-2 border-slate-200 dark:border-slate-700 p-5 space-y-3.5 shadow-2xl animate-scale-up">
+      <div class="flex items-center justify-between">
+        <h4 class="text-sm font-black text-slate-900 dark:text-white m-0">Profil bearbeiten</h4>
+        <button
+          type="button"
+          onclick={() => (editingProfileId = null)}
+          class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 text-xs font-bold border-none cursor-pointer flex items-center justify-center"
+        >
+          ✕
+        </button>
+      </div>
+      <input
+        type="text"
+        bind:value={editNameInput}
+        maxlength={20}
+        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white"
+        placeholder="Name"
+      />
+      <div class="grid grid-cols-6 gap-1.5 p-2 bg-slate-50 dark:bg-slate-900/70 rounded-2xl border border-slate-200 dark:border-slate-800">
+        {#each AVAILABLE_AVATARS as av}
+          <button
+            type="button"
+            onclick={() => (editAvatarInput = av)}
+            class="aspect-square text-xl rounded-xl border-2 flex items-center justify-center cursor-pointer transition {editAvatarInput === av ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950 scale-105' : 'border-transparent hover:bg-slate-200 dark:hover:bg-slate-800'}"
+          >
+            {av}
+          </button>
+        {/each}
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button
+          type="button"
+          onclick={() => (editingProfileId = null)}
+          class="flex-1 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold border-none cursor-pointer"
+        >
+          Abbrechen
+        </button>
+        <button
+          type="button"
+          onclick={saveEdit}
+          disabled={!editNameInput.trim()}
+          class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-black border-none cursor-pointer"
+        >
+          Speichern
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}
+
+<!-- POPUP: NEUEN SPIELER ANLEGEN -->
+{#if showCreateModal}
+  <div
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-fade-in"
+    onclick={(e) => {
+      if (e.target === e.currentTarget) showCreateModal = false;
+    }}
+    onkeydown={(e) => {
+      if (e.key === 'Escape') showCreateModal = false;
+    }}
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Neuen Spieler anlegen"
+  >
+    <div class="w-full max-w-sm bg-white dark:bg-[#1c1c1e] rounded-3xl border-2 border-indigo-500/30 p-5 space-y-3.5 shadow-2xl animate-scale-up">
+      <div class="flex items-center justify-between">
+        <h4 class="text-sm font-black text-slate-900 dark:text-white m-0">Neuen Spieler anlegen</h4>
+        <button
+          type="button"
+          onclick={() => (showCreateModal = false)}
+          class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 text-xs font-bold border-none cursor-pointer flex items-center justify-center"
+        >
+          ✕
+        </button>
+      </div>
+      <input
+        type="text"
+        bind:value={newName}
+        maxlength={20}
+        placeholder="Name des Kindes"
+        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white"
+      />
+      <div class="grid grid-cols-6 gap-1.5 p-2 bg-slate-50 dark:bg-slate-900/70 rounded-2xl border border-slate-200 dark:border-slate-800">
+        {#each AVAILABLE_AVATARS as av}
+          <button
+            type="button"
+            onclick={() => (selectedAvatar = av)}
+            class="aspect-square text-xl rounded-xl border-2 flex items-center justify-center cursor-pointer transition {selectedAvatar === av ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950 scale-105' : 'border-transparent hover:bg-slate-200 dark:hover:bg-slate-800'}"
+          >
+            {av}
+          </button>
+        {/each}
+      </div>
+      <div class="flex gap-1.5 p-1 bg-slate-200/70 dark:bg-slate-700/60 rounded-xl text-[11px] font-bold">
+        <button
+          type="button"
+          onclick={() => (newPlayerMode = 'plusminus')}
+          class="flex-1 py-1.5 px-2 rounded-lg text-center transition cursor-pointer border-none {
+            newPlayerMode === 'plusminus'
+              ? 'bg-indigo-600 text-white shadow-2xs'
+              : 'bg-transparent text-slate-600 dark:text-slate-300'
+          }"
+        >
+          ➕ Zahlen-Held (1. Kl.)
+        </button>
+        <button
+          type="button"
+          onclick={() => (newPlayerMode = 'mult')}
+          class="flex-1 py-1.5 px-2 rounded-lg text-center transition cursor-pointer border-none {
+            newPlayerMode === 'mult'
+              ? 'bg-indigo-600 text-white shadow-2xs'
+              : 'bg-transparent text-slate-600 dark:text-slate-300'
+          }"
+        >
+          ✖️ 1x1 Meister (2./3. Kl.)
+        </button>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button
+          type="button"
+          onclick={() => (showCreateModal = false)}
+          class="flex-1 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold border-none cursor-pointer"
+        >
+          Abbrechen
+        </button>
+        <button
+          type="button"
+          onclick={handleCreate}
+          disabled={!newName.trim()}
+          class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-black border-none cursor-pointer"
+        >
+          Anlegen
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}

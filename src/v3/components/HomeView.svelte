@@ -114,7 +114,7 @@
   });
   let shouldPulseStars = $derived(highlightStars && canAffordNewSticker);
 
-  let isDefaultUser = $derived(activeProfile.isDefault ?? false);
+  let isProgressPaused = $derived(activeProfile.trackProgress === false);
 
   let showUserDropdown = $state(false);
   let showParentalGate = $state(false);
@@ -337,9 +337,9 @@
                     <span class="text-[#0a6cff] dark:text-[#4c9aff] text-xs font-black">✓</span>
                   {/if}
                 </div>
-                {#if prof.isDefault}
+                {#if prof.trackProgress === false}
                   <span class="text-[10px] text-[#6b7280] dark:text-[#98989f] block truncate">
-                    Alles frei · Ohne Speichern
+                    Fortschritt pausiert
                   </span>
                 {/if}
               </div>
@@ -366,6 +366,7 @@
     <!-- Stats & Quick Actions -->
     <div class="flex items-center gap-2 text-sm font-bold">
       <!-- Sterne (Klick öffnet Sticker-Album & Belohnungen) -->
+      {#if !isProgressPaused}
       <button
         type="button"
         onclick={() => {
@@ -389,6 +390,7 @@
           ></span>
         {/if}
       </button>
+      {/if}
 
       <!-- Zeit-Feedback Toggle (Wecker) -->
       <button
@@ -676,18 +678,32 @@
     </button>
   </section>
 
-  <!-- 4. 10x10 RECHENTAFEL DIREKT AUF DEM HAUPTBILDSCHIRM -->
-  <Heatmap
-    {gameMode}
-    {facts}
-    {practiceOperation}
-    practiceWorldScope={displayedWorldScope}
-    freeWorldChoice={activeProfile.freeWorldChoice ?? false}
-    onPracticeFact={onPracticeFact}
-    onDeriveFact={onDeriveFact}
-    onStartChapterSession={onStartChapterSession}
-    onStartRowSession={onStartRowSession}
-  />
+  <!-- 4. RECHENTAFEL UND LERNFORTSCHRITT (ausgeblendet wenn Fortschritt pausiert) -->
+  {#if !isProgressPaused}
+    <Heatmap
+      {gameMode}
+      {facts}
+      {practiceOperation}
+      practiceWorldScope={displayedWorldScope}
+      freeWorldChoice={activeProfile.freeWorldChoice ?? false}
+      onPracticeFact={onPracticeFact}
+      onDeriveFact={onDeriveFact}
+      onStartChapterSession={onStartChapterSession}
+      onStartRowSession={onStartRowSession}
+    />
+  {:else}
+    <section class="bg-white dark:bg-[#1c1c1e] rounded-[22px] p-4 border border-black/[0.07] dark:border-white/[0.07] flex items-center gap-3">
+      <span class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xl shrink-0">⏸️</span>
+      <div class="min-w-0">
+        <div class="text-xs font-extrabold text-[#0f1115] dark:text-white">
+          Fortschritt pausiert
+        </div>
+        <div class="text-[11px] text-[#6b7280] dark:text-[#98989f] leading-snug mt-0.5">
+          Neue Ergebnisse werden aktuell nicht gespeichert. Dein bisheriger Stand bleibt eingefroren.
+        </div>
+      </div>
+    </section>
+  {/if}
 
   <!-- 5. WEITERE TRAININGS-MODI: WACKELKANDIDATEN & 60s BLITZ-CHALLENGE -->
   <section class="space-y-2.5" aria-label="Weitere Trainingsmodi">
@@ -697,8 +713,8 @@
       </span>
     </div>
 
-    <div class="grid {isDefaultUser ? 'grid-cols-1' : 'grid-cols-2'} gap-3">
-      {#if !isDefaultUser}
+    <div class="grid {isProgressPaused ? 'grid-cols-1' : 'grid-cols-2'} gap-3">
+      {#if !isProgressPaused}
         <!-- Wackelkandidaten-Trainer -->
         <button
           type="button"
@@ -762,7 +778,7 @@
           Wie viele schaffst du?
         </div>
         <div class="mt-auto pt-2.5 text-xs font-extrabold text-[#0a6cff] dark:text-[#4c9aff] flex items-center justify-between">
-          <span>{isDefaultUser ? 'Jetzt starten' : `Rekord ${stats.blitzHighscore ?? 0}`}</span>
+          <span>{isProgressPaused ? 'Jetzt starten' : `Rekord ${stats.blitzHighscore ?? 0}`}</span>
           <span>›</span>
         </div>
       </button>
