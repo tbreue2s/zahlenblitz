@@ -678,32 +678,19 @@
     </button>
   </section>
 
-  <!-- 4. RECHENTAFEL UND LERNFORTSCHRITT (ausgeblendet wenn Fortschritt pausiert) -->
-  {#if !isProgressPaused}
-    <Heatmap
-      {gameMode}
-      {facts}
-      {practiceOperation}
-      practiceWorldScope={displayedWorldScope}
-      freeWorldChoice={activeProfile.freeWorldChoice ?? false}
-      onPracticeFact={onPracticeFact}
-      onDeriveFact={onDeriveFact}
-      onStartChapterSession={onStartChapterSession}
-      onStartRowSession={onStartRowSession}
-    />
-  {:else}
-    <section class="bg-white dark:bg-[#1c1c1e] rounded-[22px] p-4 border border-black/[0.07] dark:border-white/[0.07] flex items-center gap-3">
-      <span class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xl shrink-0">⏸️</span>
-      <div class="min-w-0">
-        <div class="text-xs font-extrabold text-[#0f1115] dark:text-white">
-          Fortschritt pausiert
-        </div>
-        <div class="text-[11px] text-[#6b7280] dark:text-[#98989f] leading-snug mt-0.5">
-          Neue Ergebnisse werden aktuell nicht gespeichert. Dein bisheriger Stand bleibt eingefroren.
-        </div>
-      </div>
-    </section>
-  {/if}
+  <!-- 4. RECHENTAFEL UND LERNFORTSCHRITT (bei pausiertem Fortschritt neutral grau) -->
+  <Heatmap
+    {gameMode}
+    {facts}
+    {practiceOperation}
+    practiceWorldScope={displayedWorldScope}
+    freeWorldChoice={activeProfile.freeWorldChoice ?? false}
+    hideProgress={isProgressPaused}
+    onPracticeFact={onPracticeFact}
+    onDeriveFact={onDeriveFact}
+    onStartChapterSession={onStartChapterSession}
+    onStartRowSession={onStartRowSession}
+  />
 
   <!-- 5. WEITERE TRAININGS-MODI: WACKELKANDIDATEN & 60s BLITZ-CHALLENGE -->
   <section class="space-y-2.5" aria-label="Weitere Trainingsmodi">

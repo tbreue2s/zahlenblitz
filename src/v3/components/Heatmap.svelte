@@ -21,6 +21,7 @@
     gameMode: GameMode;
     facts: FactFamily[];
     freeWorldChoice?: boolean;
+    hideProgress?: boolean;
     practiceOperation?: PracticeOperation;
     practiceWorldScope?: PracticeWorldScope;
     onPracticeFact?: (fact: FactFamily) => void;
@@ -33,6 +34,7 @@
     gameMode,
     facts,
     freeWorldChoice = false,
+    hideProgress = false,
     practiceOperation = 'base',
     practiceWorldScope = 1,
     onPracticeFact,
@@ -90,8 +92,16 @@
     }
   }
 
-  function getVisual(a: number, b: number): FactVisualStatus {
-    const f = getFactForCell(a, b);
+  function getVisualForFact(f: FactFamily | undefined): FactVisualStatus {
+    if (hideProgress) {
+      return {
+        level: 'fresh',
+        hasCrown: false,
+        label: 'Fortschritt pausiert',
+        badge: '⏸️',
+        shortDesc: 'Ergebnisse werden nicht gespeichert',
+      };
+    }
     return f
       ? getFactVisualStatus(f)
       : {
@@ -101,6 +111,10 @@
           badge: '⚪',
           shortDesc: 'Noch nicht geübt',
         };
+  }
+
+  function getVisual(a: number, b: number): FactVisualStatus {
+    return getVisualForFact(getFactForCell(a, b));
   }
 
   let activeA = $derived(hoveredCell?.a ?? selectedFact?.a ?? null);
@@ -298,7 +312,7 @@
 
 <!-- MODAL: RECHENWEG & MONTESSORI-PERLEN BEI FAKT-AUSWAHL -->
 {#if selectedFact}
-  {@const vis = getFactVisualStatus(selectedFact)}
+  {@const vis = getVisualForFact(selectedFact)}
   <div
     class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in"
     onclick={(e) => {
