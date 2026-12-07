@@ -789,7 +789,7 @@
     </button>
 
     <div class="flex items-center gap-1.5 text-[11.5px]">
-      <span>Version 4.0</span>
+      <span>Version 1.0</span>
       <button
         type="button"
         onclick={() => window.location.reload()}
