@@ -43,12 +43,12 @@ export type MasteryStatus = 'new' | 'wrong' | 'learning' | 'mastered';
 
 export type MasteryColorLevel =
   | 'fresh'        // Weiß / Grau (Noch unberührt)
-  | 'wrong_soft'   // Rosa / Zartrot (Einmaliger Fehler / Vertipper)
-  | 'wrong_hard'   // Dunkelrot (Echter Wackelkandidat)
-  | 'learning'     // Gelb (1x richtig, noch am Anfang)
-  | 'green_step1'  // Hellgrün (Stufe 1: Grundaufgabe sitzt sicher)
-  | 'green_step2'  // Mittelgrün (Stufe 2: Umkehraufgabe gemeistert)
-  | 'green_step3'; // Dunkelgrün (Stufe 3: Lückenaufgabe gemeistert)
+  | 'wrong_soft'   // Rosa (2x falsch – Wackelkandidat)
+  | 'wrong_hard'   // Dunkelrot (Mind. 3x falsch – Wackelkandidat)
+  | 'learning'     // Gelb (1x vertippt / leichter Fehler)
+  | 'green_step1'  // Hellgrün (Stufe 1: Richtig gelöst, auch langsam)
+  | 'green_step2'  // Mittelgrün (Stufe 2: Sicher & flott gelöst)
+  | 'green_step3'; // Dunkelgrün (Stufe 3: Umkehr- & Lückenaufgaben gemeistert)
 
 export interface FactVisualStatus {
   level: MasteryColorLevel;

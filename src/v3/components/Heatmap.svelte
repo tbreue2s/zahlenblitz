@@ -431,7 +431,7 @@
               Goldene Krone · Langzeitgedächtnis
             </div>
             <div class="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5 leading-snug">
-              Höchste Auszeichnung! Alle 3 Stufen gemeistert und im Langzeit-Spaced-Repetition verankert.
+              Höchste Auszeichnung! Umkehr- &amp; Lückenaufgaben gemeistert und im Langzeit-Spaced-Repetition verankert.
             </div>
           </div>
         </div>
@@ -441,10 +441,10 @@
           <span class="inline-block w-5 h-5 rounded-full bg-emerald-800 dark:bg-emerald-800 border border-emerald-950 dark:border-emerald-600 shrink-0 shadow-2xs mt-0.5"></span>
           <div>
             <div class="font-black text-emerald-950 dark:text-emerald-100">
-              Dunkelgrüner Kreis · Stufe 3: Lückenaufgabe gemeistert
+              Dunkelgrüner Kreis · Stufe 3: Umkehr- &amp; Lückenaufgaben gemeistert
             </div>
             <div class="text-[11px] text-emerald-800/80 dark:text-emerald-300/80 mt-0.5 leading-snug">
-              Höchstes Verständnis! Auch Lückenaufgaben wurden sicher gelöst.
+              Höchstes Verständnis! Sowohl Umkehr- als auch Lückenaufgaben wurden sicher gelöst.
             </div>
           </div>
         </div>
@@ -454,10 +454,10 @@
           <span class="inline-block w-5 h-5 rounded-full bg-emerald-500 dark:bg-emerald-600 border border-emerald-700 dark:border-emerald-400 shrink-0 shadow-2xs mt-0.5"></span>
           <div>
             <div class="font-black text-emerald-950 dark:text-emerald-100">
-              Mittelgrüner Kreis · Stufe 2: Umkehraufgabe gemeistert
+              Mittelgrüner Kreis · Stufe 2: Sicher &amp; flott gelöst
             </div>
             <div class="text-[11px] text-emerald-800/80 dark:text-emerald-300/80 mt-0.5 leading-snug">
-              Starkes Rechenverständnis! Auch die Umkehraufgabe sitzt.
+              Aufgabe sitzt sicher im Gedächtnis und wird zügig gelöst.
             </div>
           </div>
         </div>
@@ -467,46 +467,46 @@
           <span class="inline-block w-5 h-5 rounded-full bg-emerald-300 dark:bg-emerald-400 border border-emerald-500 dark:border-emerald-200 shrink-0 shadow-2xs mt-0.5"></span>
           <div>
             <div class="font-black text-emerald-950 dark:text-emerald-100">
-              Hellgrüner Kreis · Stufe 1: Grundaufgabe sitzt sicher
+              Hellgrüner Kreis · Stufe 1: Richtig gerechnet
             </div>
             <div class="text-[11px] text-emerald-800/80 dark:text-emerald-300/80 mt-0.5 leading-snug">
-              Die normale Grundaufgabe wurde fehlerfrei gelöst.
+              Fehlerfrei gelöst (auch wenn es noch etwas gedauert hat).
             </div>
           </div>
         </div>
 
-        <!-- Gelb: Lernen -->
+        <!-- Gelb: 1x vertippt -->
         <div class="flex items-start gap-3 p-2.5 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40">
           <span class="text-xl shrink-0">🟡</span>
           <div>
             <div class="font-black text-amber-900 dark:text-amber-200">
-              Gelber Kreis · Am Lernen
+              Gelber Kreis · 1× vertippt
             </div>
             <div class="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5 leading-snug">
-              Einmal richtig gerechnet, wird bald zur Festigung wiederholt.
+              Einmal falsch gerechnet oder vertippt. Kommt bald zur kurzen Wiederholung.
             </div>
           </div>
         </div>
 
-        <!-- Rosa: Leichter Fehler -->
+        <!-- Rosa: 2x falsch (Wackelkandidat) -->
         <div class="flex items-start gap-3 p-2.5 rounded-2xl bg-rose-50/40 dark:bg-rose-950/20 border border-rose-200/50 dark:border-rose-900/40">
           <span class="text-xl shrink-0">🌸</span>
           <div>
             <div class="font-black text-rose-900 dark:text-rose-200">
-              Rosa Blüte · Vertippt / 1 Fehler
+              Rosa · 2× falsch (Wackelkandidat)
             </div>
             <div class="text-[11px] text-rose-800/80 dark:text-rose-300/80 mt-0.5 leading-snug">
-              Kürzlich einmal falsch gerechnet oder vertippt. Kommt bald zur kurzen Wiederholung.
+              Erneut falsch gerechnet. Wird bereits im <strong>Wackelkandidaten-Trainer</strong> gezielt geübt!
             </div>
           </div>
         </div>
 
-        <!-- Rot: Alarm / Wackelkandidat -->
+        <!-- Dunkelrot: mind. 3x falsch (Wackelkandidat) -->
         <div class="flex items-start gap-3 p-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800">
           <span class="text-xl shrink-0">🚨</span>
           <div>
             <div class="font-black text-rose-900 dark:text-rose-200">
-              Dunkelrot pulsierend · Wackelkandidat
+              Dunkelrot pulsierend · Mind. 3× falsch (Wackelkandidat)
             </div>
             <div class="text-[11px] text-rose-800/80 dark:text-rose-300/80 mt-0.5 leading-snug">
               Mehrfach falsch gerechnet. Wird im <strong>Wackelkandidaten-Trainer</strong> gezielt trainiert!

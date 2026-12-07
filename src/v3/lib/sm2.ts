@@ -185,10 +185,9 @@ export function applySM2ToFact(
 
 /**
  * Bestimmt den differenzierten didaktischen Status für Matrix und Heatmap:
- * - 3 Grün-Stufen: Grundaufgabe (Hellgrün) → Umkehrung (Mittelgrün) → Lücke (Dunkelgrün)
- * - 2 Rot-Stufen: Soft-Fehler (Rosa) vs. Echter Wackelkandidat (Dunkelrot)
- * - Gelb: 1x richtig gelöst, im Lernprozess
- * - 👑 Krone: Alle 3 Stufen gemeistert UND Spaced-Repetition-Intervall >= 14 Tage!
+ * - 3 Grün-Stufen: Richtig gelöst (Hellgrün) → Sicher & flott (Mittelgrün) → Umkehrung & Lücke gemeistert (Dunkelgrün)
+ * - 3 Fehler-Stufen: 1× vertippt (Gelb) → 2× falsch (Rosa, Wackelkandidat) → ≥ 3× falsch (Dunkelrot, Wackelkandidat)
+ * - 👑 Krone: Alle Stufen (inkl. Umkehrung & Lücke) gemeistert UND Spaced-Repetition-Intervall >= 14 Tage!
  */
 export function getFactVisualStatus(fact: FactFamily): FactVisualStatus {
   if (fact.totalAttempts === 0) {
@@ -201,29 +200,36 @@ export function getFactVisualStatus(fact: FactFamily): FactVisualStatus {
     };
   }
 
-  // Fehler-Status
+  // Fehler-Status: Gelb (1× vertippt) → Rosa (2× falsch) → Dunkelrot (≥ 3× falsch)
   if (fact.repetitions === 0 || fact.lastQuality === 0) {
-    const mistakeCount = fact.totalAttempts - fact.correctAttempts;
-    const isHard =
-      (mistakeCount >= 2 && fact.correctAttempts / fact.totalAttempts < 0.65) ||
-      fact.easeFactor < 2.0;
+    const mistakeCount = Math.max(1, fact.totalAttempts - fact.correctAttempts);
 
-    if (isHard) {
+    if (mistakeCount >= 3) {
       return {
         level: 'wrong_hard',
         hasCrown: false,
         label: 'Wackelkandidat',
         badge: '🚨',
-        shortDesc: 'Mehrfach unsicher – gezielt wiederholen',
+        shortDesc: 'Mind. 3× falsch gerechnet – gezielt wiederholen',
+      };
+    }
+
+    if (mistakeCount === 2) {
+      return {
+        level: 'wrong_soft',
+        hasCrown: false,
+        label: 'Wackelkandidat',
+        badge: '🌸',
+        shortDesc: 'Erneut falsch gerechnet – gezielt wiederholen',
       };
     }
 
     return {
-      level: 'wrong_soft',
+      level: 'learning',
       hasCrown: false,
-      label: 'Wiederholen',
-      badge: '🌸',
-      shortDesc: 'Kürzlicher Fehler oder Vertipper',
+      label: 'Vertipper',
+      badge: '🟡',
+      shortDesc: '1× vertippt oder verrechnet – kommt bald wieder',
     };
   }
 
@@ -232,47 +238,37 @@ export function getFactVisualStatus(fact: FactFamily): FactVisualStatus {
   const hasInverse = fact.masteredVariants.includes(isMult ? 'div' : 'sub');
   const hasGap = fact.masteredVariants.some((v) => v.startsWith('gap_'));
 
-  // Krone 👑: Alle 3 Stufen (Grundaufgabe, Umkehrung, Lücke) UND Spaced-Repetition-Intervall >= 14 Tage
+  // Krone 👑: Umkehrung UND Lücke gemeistert UND Spaced-Repetition-Intervall >= 14 Tage
   const hasCrown = hasInverse && hasGap && fact.interval >= 14;
 
-  if (hasGap) {
+  if (hasInverse && hasGap) {
     return {
       level: 'green_step3',
       hasCrown,
       label: hasCrown ? 'Langzeit-Meister 👑' : 'Meister-Können',
       badge: hasCrown ? '👑' : '🟢',
       shortDesc: hasCrown
-        ? 'Im Langzeitgedächtnis verankert (inkl. Lückenaufgabe)!'
-        : 'Stufe 3: Auch Lückenaufgaben gemeistert!',
+        ? 'Im Langzeitgedächtnis verankert (Umkehr- & Lückenaufgaben gemeistert)!'
+        : 'Stufe 3: Umkehr- und Lückenaufgaben gemeistert!',
     };
   }
 
-  if (hasInverse) {
+  if (fact.repetitions >= 2 || (fact.lastQuality ?? 0) >= 3 || hasInverse || hasGap) {
     return {
       level: 'green_step2',
       hasCrown: false,
-      label: 'Umkehr-Können',
+      label: 'Sicher gelöst',
       badge: '🟢',
-      shortDesc: 'Stufe 2: Geteilt- bzw. Minusaufgabe gemeistert!',
-    };
-  }
-
-  if (fact.repetitions >= 2 || (fact.lastQuality ?? 0) >= 3) {
-    return {
-      level: 'green_step1',
-      hasCrown: false,
-      label: 'Basis-Können',
-      badge: '🟢',
-      shortDesc: 'Stufe 1: Grundaufgabe sitzt sicher!',
+      shortDesc: 'Stufe 2: Aufgabe sitzt sicher & flott!',
     };
   }
 
   return {
-    level: 'learning',
+    level: 'green_step1',
     hasCrown: false,
-    label: 'Im Lernen',
-    badge: '🟡',
-    shortDesc: 'Erste richtige Lösung, wird aktuell gefestigt',
+    label: 'Richtig gelöst',
+    badge: '🟢',
+    shortDesc: 'Stufe 1: Richtig gerechnet – wird bald weiter gefestigt',
   };
 }
 

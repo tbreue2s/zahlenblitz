@@ -392,17 +392,20 @@ assert.ok(seenWorlds23.has(2) && seenWorlds23.has(3), 'Bei worldScope=[2, 3] mü
 
 console.log('✓ Test 5 bestanden: Welten-Isolation, Mehrfach-Weltenwahl, explizite Rechenart-Treue & Reihen-Training funktionieren.');
 
-// --- TEST 6: Wackelkandidaten & 60s Blitz-Challenge ---
+// --- TEST 6: Wackelkandidaten (ab Rosa = 2x falsch) & 60s Blitz-Challenge ---
 const factsWithFlaws = generateMultFacts().map((f, i) => {
-  if (i === 0) return { ...f, totalAttempts: 2, lastQuality: 0 as const, repetitions: 0 };
-  if (i === 1) return { ...f, totalAttempts: 3, lastResponseMs: 9500, repetitions: 1 };
-  if (i === 2) return { ...f, totalAttempts: 4, correctAttempts: 1, easeFactor: 1.8, repetitions: 1 };
+  if (i === 0) return { ...f, totalAttempts: 3, correctAttempts: 0, lastQuality: 0 as const, repetitions: 0 };
+  if (i === 1) return { ...f, totalAttempts: 3, correctAttempts: 1, lastQuality: 0 as const, repetitions: 0 };
+  if (i === 2) return { ...f, totalAttempts: 4, correctAttempts: 1, lastQuality: 0 as const, easeFactor: 1.8, repetitions: 0 };
+  // 1x Vertipper (Gelb) & langsame richtige Antwort (Hellgrün) dürfen NICHT als Wackelkandidat zählen
+  if (i === 3) return { ...f, totalAttempts: 1, correctAttempts: 0, lastQuality: 0 as const, repetitions: 0 };
+  if (i === 4) return { ...f, totalAttempts: 1, correctAttempts: 1, lastQuality: 2 as const, lastResponseMs: 9500, repetitions: 1 };
   return f;
 });
 
 const weakSpots = getWeakSpotFactsV3(factsWithFlaws);
-assert.ok(weakSpots.length >= 3, 'Mindestens 3 Wackelkandidaten müssen erkannt werden');
-assert.strictEqual(weakSpots[0].id, factsWithFlaws[0].id, 'Akuter Fehler muss an Position 1 stehen');
+assert.strictEqual(weakSpots.length, 3, 'Genau die 3 Wackelkandidaten (Rosa & Dunkelrot) müssen erkannt werden');
+assert.strictEqual(weakSpots[0].id, factsWithFlaws[2].id, 'Schwerster Wackelkandidat (Dunkelrot) muss an Position 1 stehen');
 
 const weakQueue = buildWeakSpotsSessionQueueV3(factsWithFlaws, 10, 'base');
 assert.strictEqual(weakQueue.length, 10, 'Wackelkandidaten-Queue muss 10 Aufgaben liefern');
@@ -418,7 +421,7 @@ for (const item of blitzQueue) {
 }
 console.log('✓ Test 6 bestanden: Wackelkandidaten-Trainer & 60s Blitz-Challenge respektieren Rechenart & Welt.');
 
-// --- TEST 7: Farbmetrik & Visueller Status (3 Grün-Stufen, 2 Rot-Stufen, Krone) ---
+// --- TEST 7: Farbmetrik & Visueller Status (3 Grün-Stufen, Gelb/Rosa/Dunkelrot, Krone) ---
 const baseFact = multFacts[0]; // 1x1=1
 
 // Fall 1: Neu
@@ -426,50 +429,55 @@ const visFresh = getFactVisualStatus(baseFact);
 assert.strictEqual(visFresh.level, 'fresh');
 assert.strictEqual(visFresh.hasCrown, false);
 
-// Fall 2: Im Lernen (1 richtiger Versuch)
-const visLearning = getFactVisualStatus({
+// Fall 2: Gelb (1x vertippt / leichter Fehler)
+const visTypo = getFactVisualStatus({
+  ...baseFact,
+  totalAttempts: 1,
+  correctAttempts: 0,
+  repetitions: 0,
+  interval: 0,
+  lastQuality: 0,
+});
+assert.strictEqual(visTypo.level, 'learning');
+assert.strictEqual(visTypo.hasCrown, false);
+assert.strictEqual(visTypo.badge, '🟡');
+
+// Fall 3: Stufe 1 (Hellgrün - langsam richtig gerechnet)
+const visStep1 = getFactVisualStatus({
   ...baseFact,
   totalAttempts: 1,
   correctAttempts: 1,
   repetitions: 1,
   interval: 1,
-});
-assert.strictEqual(visLearning.level, 'learning');
-assert.strictEqual(visLearning.hasCrown, false);
-
-// Fall 3: Stufe 1 (Hellgrün - Grundaufgabe)
-const visStep1 = getFactVisualStatus({
-  ...baseFact,
-  totalAttempts: 3,
-  correctAttempts: 3,
-  repetitions: 3,
-  interval: 6,
+  lastQuality: 2,
   masteredVariants: ['mult'],
 });
 assert.strictEqual(visStep1.level, 'green_step1');
 assert.strictEqual(visStep1.hasCrown, false);
 assert.strictEqual(visStep1.badge, '🟢');
 
-// Fall 4: Stufe 2 (Mittelgrün - Umkehraufgabe)
+// Fall 4: Stufe 2 (Mittelgrün - sicher / flott, auch wenn nur eine Transferform sitzt)
 const visStep2 = getFactVisualStatus({
   ...baseFact,
   totalAttempts: 5,
   correctAttempts: 5,
   repetitions: 5,
   interval: 10,
+  lastQuality: 3,
   masteredVariants: ['mult', 'div'],
 });
 assert.strictEqual(visStep2.level, 'green_step2');
 assert.strictEqual(visStep2.hasCrown, false);
 assert.strictEqual(visStep2.badge, '🟢');
 
-// Fall 5: Stufe 3 (Dunkelgrün - Lückenaufgabe, Intervall < 14)
+// Fall 5: Stufe 3 (Dunkelgrün - Umkehr- UND Lückenaufgaben gemeistert, Intervall < 14)
 const visStep3 = getFactVisualStatus({
   ...baseFact,
   totalAttempts: 7,
   correctAttempts: 7,
   repetitions: 6,
   interval: 10,
+  lastQuality: 4,
   masteredVariants: ['mult', 'div', 'gap_mult_b'],
 });
 assert.strictEqual(visStep3.level, 'green_step3');
@@ -483,16 +491,17 @@ const visCrown = getFactVisualStatus({
   correctAttempts: 10,
   repetitions: 8,
   interval: 21,
+  lastQuality: 4,
   masteredVariants: ['mult', 'div', 'gap_mult_b'],
 });
 assert.strictEqual(visCrown.level, 'green_step3');
 assert.strictEqual(visCrown.hasCrown, true);
 assert.strictEqual(visCrown.badge, '👑');
 
-// Fall 7: Zartes Rosa / Soft-Rot (kürzlicher Einzelfehler)
+// Fall 7: Rosa (2x falsch - Wackelkandidat)
 const visWrongSoft = getFactVisualStatus({
   ...baseFact,
-  totalAttempts: 2,
+  totalAttempts: 3,
   correctAttempts: 1,
   repetitions: 0,
   interval: 1,
@@ -503,7 +512,7 @@ assert.strictEqual(visWrongSoft.level, 'wrong_soft');
 assert.strictEqual(visWrongSoft.hasCrown, false);
 assert.strictEqual(visWrongSoft.badge, '🌸');
 
-// Fall 8: Dunkelrot / Hard-Rot (Wackelkandidat, EaseFactor < 2.0 oder Trefferquote < 65%)
+// Fall 8: Dunkelrot (mind. 3x falsch - Wackelkandidat)
 const visWrongHard = getFactVisualStatus({
   ...baseFact,
   totalAttempts: 5,
@@ -517,7 +526,7 @@ assert.strictEqual(visWrongHard.level, 'wrong_hard');
 assert.strictEqual(visWrongHard.hasCrown, false);
 assert.strictEqual(visWrongHard.badge, '🚨');
 
-console.log('✓ Test 7 bestanden: 3 Grün-Stufen, 2 Rot-Stufen und Langzeit-Krone berechnen präzise.');
+console.log('✓ Test 7 bestanden: 3 Grün-Stufen, Gelb/Rosa/Dunkelrot und Langzeit-Krone berechnen präzise.');
 
 // --- TEST 8: Montessori Kernaufgaben-Zerlegung ---
 for (const core of [1, 2, 5, 10]) {

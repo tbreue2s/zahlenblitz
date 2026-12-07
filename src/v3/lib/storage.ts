@@ -4,6 +4,7 @@ import {
   selectTaskVariant,
 } from './generator';
 import { checkHasV2Data, importProfilesFromV2 } from './migration';
+import { getFactVisualStatus } from './sm2';
 import {
   getFactWorld,
   getScopedFactsV3,
@@ -620,31 +621,27 @@ export function buildRowSessionQueueV3(
 }
 
 /**
- * Ermittelt alle Fakten, bei denen das Kind noch Unsicherheiten zeigt:
- * 1. Kürzlicher Fehler (lastQuality === 0 oder repetitions === 0 nach Versuchen)
- * 2. Geringe Verlässlichkeit (easeFactor < 2.2)
- * 3. Lange Rechenzeit (> 8 Sekunden)
- * 4. Mehrere Fehlversuche (Trefferquote < 75%)
+ * Ermittelt alle Wackelkandidaten für den gezielten Schwachstellen-Trainer:
+ * Alle Fakten ab Stufe Rosa (2× falsch) und Dunkelrot (≥ 3× falsch).
+ * Einmalige gelbe Vertipper und langsame richtige Antworten zählen nicht dazu.
  */
 export function getWeakSpotFactsV3(facts: FactFamily[]): FactFamily[] {
   return facts
     .filter((f) => {
-      if (f.totalAttempts === 0) return false;
-      if (f.repetitions === 0 || f.lastQuality === 0) return true;
-      if (f.easeFactor < 2.2) return true;
-      if (typeof f.lastResponseMs === 'number' && f.lastResponseMs > 8000) return true;
-      if (f.totalAttempts >= 2 && f.correctAttempts / f.totalAttempts < 0.75) return true;
-      return false;
+      const vis = getFactVisualStatus(f);
+      return vis.level === 'wrong_soft' || vis.level === 'wrong_hard';
     })
     .sort((a, b) => {
+      const aMistakes = a.totalAttempts - a.correctAttempts;
+      const bMistakes = b.totalAttempts - b.correctAttempts;
       const aWeight =
-        (a.lastQuality === 0 ? 100 : 0) +
-        (3.0 - a.easeFactor) * 20 +
-        ((a.lastResponseMs || 0) / 1000);
+        (aMistakes >= 3 ? 100 : 0) +
+        aMistakes * 25 +
+        (3.0 - a.easeFactor) * 20;
       const bWeight =
-        (b.lastQuality === 0 ? 100 : 0) +
-        (3.0 - b.easeFactor) * 20 +
-        ((b.lastResponseMs || 0) / 1000);
+        (bMistakes >= 3 ? 100 : 0) +
+        bMistakes * 25 +
+        (3.0 - b.easeFactor) * 20;
       return bWeight - aWeight;
     });
 }
