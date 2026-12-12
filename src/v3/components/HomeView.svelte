@@ -19,6 +19,7 @@
     UserStatsV3,
   } from '../lib/types';
   import ParentalGateModal from './ParentalGateModal.svelte';
+  import GuideModal from './GuideModal.svelte';
   import Heatmap from './Heatmap.svelte';
   import StickerModal from './StickerModal.svelte';
 
@@ -104,6 +105,7 @@
 
   let showUserDropdown = $state(false);
   let showParentalGate = $state(false);
+  let showGuideModal = $state(false);
   let showStickerModal = $state(false);
   let showNoWeakSpotsModal = $state(false);
 
@@ -232,7 +234,7 @@
     </div>
 
     <!-- Stats & Quick Actions -->
-    <div class="flex items-center gap-2 text-sm font-bold">
+    <div class="flex items-center gap-1.5 sm:gap-2 text-sm font-bold shrink-0">
       <!-- Sterne (Klick öffnet Sticker-Album & Belohnungen) -->
       {#if !isProgressPaused}
       <button
@@ -288,6 +290,20 @@
         {:else}
           <svg class="w-[18px] h-[18px] opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
         {/if}
+      </button>
+
+      <!-- Kurzanleitung (Buch-Symbol) -->
+      <button
+        type="button"
+        onclick={() => {
+          playKeyTap(soundEnabled);
+          showGuideModal = true;
+        }}
+        class="w-10 h-10 rounded-full flex items-center justify-center text-[#0f1115] dark:text-white bg-white dark:bg-[#1c1c1e] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.09] cursor-pointer transition active:scale-95"
+        title="Anleitung anzeigen"
+        aria-label="Kurzanleitung öffnen"
+      >
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
       </button>
 
       <!-- Einstellungen (mit Eltern-Gate geschützt) -->
@@ -550,6 +566,11 @@
     </div>
   </footer>
 </div>
+
+<!-- KURZANLEITUNG MODAL -->
+{#if showGuideModal}
+  <GuideModal onClose={() => (showGuideModal = false)} />
+{/if}
 
 <!-- KINDERSICHERUNG (PARENTAL GATE MODAL) -->
 {#if showParentalGate}

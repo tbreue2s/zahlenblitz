@@ -1,0 +1,93 @@
+<script lang="ts">
+  import { scrollLock } from '../lib/scrollLock';
+
+  interface Props {
+    onClose: () => void;
+  }
+
+  let { onClose }: Props = $props();
+</script>
+
+<div
+  use:scrollLock
+  class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4 animate-fade-in select-none overscroll-contain"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Kurzanleitung"
+  tabindex="-1"
+  onclick={(e) => {
+    if (e.target === e.currentTarget) onClose();
+  }}
+  onkeydown={(e) => {
+    if (e.key === 'Escape') onClose();
+  }}
+>
+  <div class="w-full max-w-md bg-white dark:bg-[#1c1c1e] border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-2xl max-h-[90dvh] overflow-y-auto space-y-3.5 animate-scale-up">
+    <!-- Header -->
+    <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
+      <div class="flex items-center gap-2">
+        <span class="text-xl" aria-hidden="true">📖</span>
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white m-0">
+          So funktioniert’s
+        </h3>
+      </div>
+      <button
+        type="button"
+        onclick={onClose}
+        class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white text-xs font-bold border-none cursor-pointer flex items-center justify-center"
+        aria-label="Anleitung schließen"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- Inhalte -->
+    <div class="space-y-2.5 text-xs text-slate-700 dark:text-slate-200">
+      <div class="p-3 rounded-2xl bg-[#f6f7f9] dark:bg-white/[0.05] border border-black/[0.05] dark:border-white/[0.07] space-y-1">
+        <div class="font-black text-slate-900 dark:text-white">
+          🔒 Geführter Modus (Standard)
+        </div>
+        <p class="text-[11px] text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
+          Startet mit Kernaufgaben und zeigt bei schweren Aufgaben automatisch die <strong>👑 Herleitung</strong> (oder mit <strong>⚡ Direkt lösen</strong> überspringen). Sitzen Aufgaben sicher, folgen automatisch <strong>🧩 Lücken</strong>, <strong>Geteilt/Minus</strong> und danach der nächste Bereich.
+        </p>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-[#f6f7f9] dark:bg-white/[0.05] border border-black/[0.05] dark:border-white/[0.07] space-y-1">
+        <div class="font-black text-slate-900 dark:text-white">
+          🔓 Freier Modus
+        </div>
+        <p class="text-[11px] text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
+          Alle 100 Aufgaben sofort freigeschaltet. Aufgabenarten (<strong>Mal / Lücken / Geteilt</strong> bzw. <strong>Plus / Lücken / Minus</strong>) und <strong>💡 Herleiten</strong> lassen sich frei kombinieren.
+        </p>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-[#f6f7f9] dark:bg-white/[0.05] border border-black/[0.05] dark:border-white/[0.07] space-y-1">
+        <div class="font-black text-slate-900 dark:text-white">
+          📊 10×10-Rechentafel
+        </div>
+        <p class="text-[11px] text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
+          <strong>Zahl am Rand tippen:</strong> trainiert genau diese Reihe (10 Aufgaben).<br />
+          <strong>Feld tippen:</strong> zeigt die Perlen-Ansicht und startet gezieltes Üben.<br />
+          <strong>Farben:</strong> Grau = neu · Grün = sicher · Gelb/Rosa/Rot = noch üben · 👑 = Langzeitgedächtnis · 🔒 = noch gesperrt.
+        </p>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-[#f6f7f9] dark:bg-white/[0.05] border border-black/[0.05] dark:border-white/[0.07] space-y-1">
+        <div class="font-black text-slate-900 dark:text-white">
+          ⚡ Symbole &amp; Extras
+        </div>
+        <p class="text-[11px] text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
+          <strong>⚡</strong> Blitzschnell · <strong>✓</strong> Richtig · <strong>⏰</strong> Tempo-Feedback an/aus · <strong>⭐</strong> Sticker-Album · <strong>🎯</strong> Wackelkandidaten &amp; <strong>⚡</strong> 60s-Blitz unter <em>Mehr üben</em>.
+        </p>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      onclick={onClose}
+      class="w-full py-2.5 px-4 rounded-xl bg-[#0a6cff] hover:bg-[#2b7fff] dark:bg-[#4c9aff] dark:hover:bg-[#6aaeff] dark:text-[#00112b] text-white font-black text-xs border-none cursor-pointer shadow-xs"
+    >
+      Verstanden ✓
+    </button>
+  </div>
+</div>
