@@ -33,9 +33,11 @@
     timeFeedbackEnabled?: boolean;
     highlightStars?: boolean;
     practiceOperation?: PracticeOperation;
+    freeModeDerive?: boolean;
     onAcknowledgeStars?: () => void;
     onSelectOperation?: (op: PracticeOperation) => void;
     onToggleFreeMode?: (freeMode: boolean) => void;
+    onToggleFreeModeDerive?: (derive: boolean) => void;
     onSelectProfile: (id: string) => void;
     onToggleSound: () => void;
     onToggleTimeFeedback?: () => void;
@@ -67,9 +69,11 @@
     timeFeedbackEnabled = true,
     highlightStars = false,
     practiceOperation = 'base',
+    freeModeDerive = false,
     onAcknowledgeStars,
     onSelectOperation,
     onToggleFreeMode,
+    onToggleFreeModeDerive,
     onSelectProfile,
     onToggleSound,
     onToggleTimeFeedback,
@@ -121,16 +125,18 @@
   );
 
   let activeOps = $derived(normalizePracticeOperations(practiceOperation));
-  let isAllMixSelected = $derived(activeOps.length === 3);
 
-  function selectSingleOperation(kind: OperationKind) {
-    playKeyTap(soundEnabled);
-    onSelectOperation?.([kind]);
-  }
-
-  function selectAllMixOperations() {
-    playKeyTap(soundEnabled);
-    onSelectOperation?.(['base', 'gap', 'inverse']);
+  function toggleOperation(kind: OperationKind) {
+    if (activeOps.includes(kind)) {
+      // Guardrail: Mindestens eine Aufgabenart bleibt immer aktiv
+      if (activeOps.length <= 1) return;
+      playKeyTap(soundEnabled);
+      onSelectOperation?.(activeOps.filter((k) => k !== kind));
+    } else {
+      playKeyTap(soundEnabled);
+      const order: OperationKind[] = ['base', 'gap', 'inverse'];
+      onSelectOperation?.(order.filter((k) => k === kind || activeOps.includes(k)));
+    }
   }
 
   function handleWeakSpotsClick() {
@@ -342,52 +348,62 @@
     </div>
 
     {#if isFreeMode}
-      <!-- Aufgabenarten nur im Freien Modus (Lücken zwingend vor Geteilt/Minus + Alle / Mix) -->
-      <div class="mt-3 grid grid-cols-4 gap-1.5 animate-fade-in" role="group" aria-label="Aufgabenart wählen">
-        {#each operationOptions as opt (opt.id)}
-          {@const isSelectedOp = !isAllMixSelected && activeOps.includes(opt.id)}
-          <button
-            type="button"
-            onclick={() => selectSingleOperation(opt.id)}
-            aria-pressed={isSelectedOp}
-            class="py-2 px-1.5 rounded-2xl border flex items-center justify-center gap-1 transition cursor-pointer active:scale-95 {
-              isSelectedOp
-                ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff] shadow-2xs'
-                : 'bg-[#f6f7f9] dark:bg-white/[0.06] border-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white opacity-80 hover:opacity-100'
-            }"
-          >
-            {#if gameMode === 'mult' && opt.id === 'base'}
-              <svg class="w-3.5 h-3.5 shrink-0 text-[#7c3aed] dark:text-[#a78bfa]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <circle cx="12" cy="12" r="4.2" />
-              </svg>
-            {:else if gameMode === 'mult' && opt.id === 'inverse'}
-              <svg class="w-3.5 h-3.5 shrink-0 text-[#7c3aed] dark:text-[#a78bfa]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <circle cx="12" cy="6" r="2.3" />
-                <rect x="4" y="10.6" width="16" height="2.8" rx="1.4" />
-                <circle cx="12" cy="18" r="2.3" />
-              </svg>
-            {:else}
-              <span class="text-xs sm:text-sm font-black leading-none">{opt.icon}</span>
-            {/if}
-            <span class="text-[11px] sm:text-xs font-extrabold leading-tight truncate">
-              {opt.label}
-            </span>
-          </button>
-        {/each}
+      <!-- Aufgabenarten nur im Freien Modus (Multi-Select-Toggles, mind. 1 aktiv, Lücken vor Geteilt/Minus) -->
+      <div class="mt-3 space-y-2 animate-fade-in">
+        <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="Aufgabenarten kombinieren">
+          {#each operationOptions as opt (opt.id)}
+            {@const isSelectedOp = activeOps.includes(opt.id)}
+            <button
+              type="button"
+              onclick={() => toggleOperation(opt.id)}
+              aria-pressed={isSelectedOp}
+              class="py-2 px-2 rounded-2xl border flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 {
+                isSelectedOp
+                  ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff] shadow-2xs'
+                  : 'bg-[#f6f7f9] dark:bg-white/[0.06] border-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white opacity-80 hover:opacity-100'
+              }"
+            >
+              {#if gameMode === 'mult' && opt.id === 'base'}
+                <svg class="w-3.5 h-3.5 shrink-0 text-[#7c3aed] dark:text-[#a78bfa]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4.2" />
+                </svg>
+              {:else if gameMode === 'mult' && opt.id === 'inverse'}
+                <svg class="w-3.5 h-3.5 shrink-0 text-[#7c3aed] dark:text-[#a78bfa]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <circle cx="12" cy="6" r="2.3" />
+                  <rect x="4" y="10.6" width="16" height="2.8" rx="1.4" />
+                  <circle cx="12" cy="18" r="2.3" />
+                </svg>
+              {:else}
+                <span class="text-xs sm:text-sm font-black leading-none">{opt.icon}</span>
+              {/if}
+              <span class="text-xs font-extrabold leading-tight truncate">
+                {opt.label}
+              </span>
+              {#if isSelectedOp}
+                <span class="text-[10px] font-black leading-none" aria-hidden="true">✓</span>
+              {/if}
+            </button>
+          {/each}
+        </div>
 
+        <!-- Herleiten-Toggle im Freien Modus (Standard: aus) -->
         <button
           type="button"
-          onclick={selectAllMixOperations}
-          aria-pressed={isAllMixSelected}
-          class="py-2 px-1.5 rounded-2xl border flex items-center justify-center gap-1 transition cursor-pointer active:scale-95 {
-            isAllMixSelected
-              ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff] shadow-2xs'
-              : 'bg-[#f6f7f9] dark:bg-white/[0.06] border-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white opacity-80 hover:opacity-100'
+          onclick={() => {
+            playKeyTap(soundEnabled);
+            onToggleFreeModeDerive?.(!freeModeDerive);
+          }}
+          aria-pressed={freeModeDerive}
+          class="w-full py-2 px-3 rounded-2xl border text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.99] {
+            freeModeDerive
+              ? 'bg-amber-100 dark:bg-amber-950/60 border-amber-400 dark:border-amber-600 text-amber-900 dark:text-amber-200 shadow-2xs'
+              : 'bg-[#f6f7f9] dark:bg-white/[0.06] border-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white'
           }"
         >
-          <span class="text-[11px] sm:text-xs font-extrabold leading-tight truncate">
-            Alle / Mix
-          </span>
+          <span>💡 Herleiten</span>
+          {#if freeModeDerive}
+            <span class="text-[10px] font-black leading-none" aria-hidden="true">✓</span>
+          {/if}
         </button>
       </div>
     {/if}

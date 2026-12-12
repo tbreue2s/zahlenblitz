@@ -57,6 +57,7 @@
   let activeSessionQueue = $state<QueuedTaskV3[]>([]);
   let activeDeriveFacts = $state<FactFamily[]>([]);
   let sessionRunId = $state(0);
+  let skipNextInitialDerive = $state(false);
   let lastSessionSpec = $state<LastSessionSpec>({ type: 'daily' });
   let highlightStars = $state(false);
 
@@ -73,6 +74,7 @@
   let practiceOperation = $derived<PracticeOperation>(
     stats.practiceOperation ?? 'base'
   );
+  let freeModeDerive = $derived(stats.freeModeDerive ?? false);
   let isFreeMode = $derived(activeProfile.freeWorldChoice ?? false);
   let scopedPool = $derived(
     getAccessibleFactsPoolV3(facts, gameMode, isFreeMode)
@@ -139,9 +141,34 @@
     }));
   }
 
-  function startPracticeQueue(queue: QueuedTaskV3[], spec: LastSessionSpec) {
+  function handleToggleFreeModeDerive(nextDerive: boolean) {
+    updateActiveModeStats((mStats) => ({
+      ...mStats,
+      freeModeDerive: nextDerive,
+    }));
+  }
+
+  function handleSetProfileTimeFeedback(profileId: string, enabled: boolean) {
+    const next = profiles.map((p) =>
+      p.id === profileId
+        ? {
+            ...p,
+            multStats: { ...p.multStats, timeFeedbackEnabled: enabled },
+            plusMinusStats: { ...p.plusMinusStats, timeFeedbackEnabled: enabled },
+          }
+        : p
+    );
+    persistAll(next, activeProfileId);
+  }
+
+  function startPracticeQueue(
+    queue: QueuedTaskV3[],
+    spec: LastSessionSpec,
+    skipInitialDerive = false
+  ) {
     activeSessionQueue = queue;
     lastSessionSpec = spec;
+    skipNextInitialDerive = skipInitialDerive;
     sessionRunId += 1;
     currentScreen = 'practice';
   }
@@ -161,7 +188,8 @@
         Date.now(),
         isFreeMode,
         practiceOperation,
-        'all'
+        'all',
+        freeModeDerive
       ),
       { type: 'daily' }
     );
@@ -553,9 +581,11 @@
       {timeFeedbackEnabled}
       {highlightStars}
       {practiceOperation}
+      {freeModeDerive}
       onAcknowledgeStars={() => (highlightStars = false)}
       onSelectOperation={handleSelectOperation}
       onToggleFreeMode={(freeMode) => handleToggleFreeWorldChoice(activeProfile.id, freeMode)}
+      onToggleFreeModeDerive={handleToggleFreeModeDerive}
       onSelectProfile={handleSelectProfile}
       onToggleSound={handleToggleSound}
       onToggleTimeFeedback={handleToggleTimeFeedback}
@@ -575,6 +605,9 @@
       <PracticeView
         initialQueue={activeSessionQueue}
         soundEnabled={stats.soundEnabled}
+        guidedMode={!isFreeMode}
+        {freeModeDerive}
+        initialSkipDerive={skipNextInitialDerive}
         onToggleSound={handleToggleSound}
         {timeFeedbackEnabled}
         onToggleTimeFeedback={handleToggleTimeFeedback}
@@ -595,6 +628,16 @@
         soundEnabled={stats.soundEnabled}
         onToggleSound={handleToggleSound}
         onTaskCompleted={handleDeriveTaskCompleted}
+        onSkipToDirect={() => {
+          const target = activeDeriveFacts[0];
+          if (target) {
+            startPracticeQueue(
+              [{ fact: target, variant: 'mult' }],
+              { type: 'fact', factId: target.id },
+              true
+            );
+          }
+        }}
         onFinishSession={(completed) => {
           if (completed) {
             highlightStars = true;
@@ -631,6 +674,7 @@
       onSwitchProfileGameMode={handleSwitchProfileGameMode}
       onToggleFreeWorldChoice={handleToggleFreeWorldChoice}
       onToggleTrackProgress={handleToggleTrackProgress}
+      onToggleTimeFeedback={handleSetProfileTimeFeedback}
       onSelectProfile={handleSelectProfile}
       onCreateProfile={handleCreateProfile}
       onUpdateProfile={handleUpdateProfile}

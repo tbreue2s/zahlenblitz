@@ -1,6 +1,7 @@
 import {
   generateMultFacts,
   generatePlusMinusFacts,
+  isDerivableTask,
   selectGuidedTaskVariant,
   selectTaskVariant,
 } from './generator';
@@ -259,11 +260,21 @@ export function loadV3ProfilesAndActiveId(): {
             multStats: {
               ...p.multStats,
               practiceOperation: p.multStats.practiceOperation ?? ('base' as const),
+              freeModeDerive: p.multStats.freeModeDerive ?? false,
             },
+            multFacts: (p.multFacts ?? []).map((f) => ({
+              ...f,
+              directSolves: f.directSolves ?? 0,
+            })),
             plusMinusStats: {
               ...p.plusMinusStats,
               practiceOperation: p.plusMinusStats.practiceOperation ?? ('base' as const),
+              freeModeDerive: p.plusMinusStats.freeModeDerive ?? false,
             },
+            plusMinusFacts: (p.plusMinusFacts ?? []).map((f) => ({
+              ...f,
+              directSolves: f.directSolves ?? 0,
+            })),
           }))
         );
         const savedActiveId = window.localStorage.getItem(V3_ACTIVE_PROFILE_ID_KEY);
@@ -493,7 +504,8 @@ export function buildDailySessionQueueV3(
   now = Date.now(),
   freeMode = false,
   operation: PracticeOperation = 'base',
-  stageScope?: PracticeWorldScope
+  stageScope?: PracticeWorldScope,
+  preferDeriveFacts = false
 ): QueuedTaskV3[] {
   const mode = facts[0]?.mode ?? 'mult';
   const guided = !freeMode;
@@ -504,7 +516,12 @@ export function buildDailySessionQueueV3(
     freeMode,
     effectiveRequestedScope
   );
-  const scopedIds = new Set(scopedFacts.map((f) => f.id));
+  const candidateFacts =
+    freeMode && preferDeriveFacts && mode === 'mult'
+      ? scopedFacts.filter((f) => isDerivableTask(f, 'mult'))
+      : scopedFacts;
+  const activeFacts = candidateFacts.length > 0 ? candidateFacts : scopedFacts;
+  const scopedIds = new Set(activeFacts.map((f) => f.id));
 
   // 1. Fällige Wiederholungen – begrenzt auf den freigeschalteten Scope
   const due = facts
@@ -522,7 +539,7 @@ export function buildDailySessionQueueV3(
   const dueIds = new Set(due.map((f) => f.id));
 
   // 2. Noch ungelöste/ungemeisterte Fakten im Scope
-  const unlearnedRaw = scopedFacts.filter((f) =>
+  const unlearnedRaw = activeFacts.filter((f) =>
     guided
       ? isGuidedFactUnmasteredV3(f) && !dueIds.has(f.id)
       : isOperationUnmasteredV3(f, operation) && !dueIds.has(f.id)
@@ -582,7 +599,7 @@ export function buildDailySessionQueueV3(
 
   // Falls alle Fakten des Scopes schon erledigt sind: zufällig aus diesem Scope auffüllen
   if (selectedFacts.length < sessionSize) {
-    const fallbackPool = scopedFacts
+    const fallbackPool = activeFacts
       .filter((f) => !selectedFacts.some((s) => s.id === f.id))
       .sort(() => Math.random() - 0.5);
     selectedFacts.push(...fallbackPool.slice(0, sessionSize - selectedFacts.length));

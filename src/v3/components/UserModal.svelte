@@ -30,6 +30,7 @@
     onImportSuccess: (imported: UserProfileV3[]) => void;
     onToggleFreeWorldChoice?: (profileId: string, freeChoice: boolean) => void;
     onToggleTrackProgress?: (profileId: string, trackProgress: boolean) => void;
+    onToggleTimeFeedback?: (profileId: string, enabled: boolean) => void;
     onClose: () => void;
   }
 
@@ -45,6 +46,7 @@
     onImportSuccess,
     onToggleFreeWorldChoice,
     onToggleTrackProgress,
+    onToggleTimeFeedback,
     onClose,
   }: Props = $props();
 
@@ -350,6 +352,7 @@
 
       {#each profiles as prof (prof.id)}
         {@const isCurrent = prof.id === activeProfileId}
+        {@const profTimeFeedback = (prof.activeGameMode === 'mult' ? prof.multStats.timeFeedbackEnabled : prof.plusMinusStats.timeFeedbackEnabled) ?? true}
         <div class="p-3 rounded-2xl border transition space-y-2.5 {
           isCurrent
             ? 'bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-800'
@@ -517,6 +520,42 @@
                 title="Fortschritt einfrieren und in der Hauptansicht ausblenden"
               >
                 ⏸️ Pausieren
+              </button>
+            </div>
+          </div>
+
+          <!-- Geschwindigkeitsfeedback (Wecker) -->
+          <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs" aria-hidden="true">⏰</span>
+              <span class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400">
+                Geschwindigkeitsfeedback
+              </span>
+            </div>
+            <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40">
+              <button
+                type="button"
+                onclick={() => onToggleTimeFeedback?.(prof.id, true)}
+                aria-pressed={profTimeFeedback}
+                class="px-2.5 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
+                  profTimeFeedback
+                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }"
+              >
+                An
+              </button>
+              <button
+                type="button"
+                onclick={() => onToggleTimeFeedback?.(prof.id, false)}
+                aria-pressed={!profTimeFeedback}
+                class="px-2.5 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
+                  !profTimeFeedback
+                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }"
+              >
+                Aus
               </button>
             </div>
           </div>

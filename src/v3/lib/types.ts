@@ -78,6 +78,8 @@ export interface FactFamily {
 
   // Welche Transferformen (Umkehrung, Lücken) wurden bereits erfolgreich gemeistert?
   masteredVariants: TaskVariant[];
+  // Anzahl direkt (ohne Herleitung) richtig gelöster Versuche in Folge
+  directSolves?: number;
 }
 
 export interface UserStatsV3 {
@@ -91,6 +93,7 @@ export interface UserStatsV3 {
   sessionSize: number;                      // Standard: 10 (kindgerechte Rundenlänge)
   blitzHighscore?: number;                  // Bester 60s-Blitz-Score
   practiceOperation?: PracticeOperation;    // Standard: 'base' (➕ Plus / ✖️ Mal)
+  freeModeDerive?: boolean;                 // Standard: false (💡 Herleiten im Freien Modus)
   practiceStyle?: PracticeStyle;            // Standard: 'direct' ('derive' = Kernaufgaben-Herleitung in Stufe 2/3)
   practiceWorldScope?: PracticeWorldScope;  // Standard: 1 (bzw. 'all' im freien Modus)
   acknowledgedUnlockedWorld?: number;       // Höchste bereits bestätigte freigeschaltete Stufe (1..3)

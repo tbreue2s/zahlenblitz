@@ -1,24 +1,42 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
+  interface Props {
+    onDismiss?: () => void;
+  }
+
+  let { onDismiss }: Props = $props();
+
   let visible = $state(false);
+  let dismissed = false;
 
   function isNarrowPortrait(): boolean {
     if (typeof window === 'undefined') return false;
     return window.innerWidth < window.innerHeight && window.innerWidth < 768;
   }
 
+  function dismiss() {
+    visible = false;
+    if (!dismissed) {
+      dismissed = true;
+      onDismiss?.();
+    }
+  }
+
   onMount(() => {
-    if (!isNarrowPortrait()) return;
+    if (!isNarrowPortrait()) {
+      dismiss();
+      return;
+    }
     visible = true;
 
     const timer = window.setTimeout(() => {
-      visible = false;
+      dismiss();
     }, 2600);
 
     const handleResize = () => {
       if (!isNarrowPortrait()) {
-        visible = false;
+        dismiss();
       }
     };
 
@@ -36,7 +54,7 @@
 {#if visible}
   <button
     type="button"
-    onclick={() => (visible = false)}
+    onclick={dismiss}
     aria-label="Querformat empfohlen"
     class="fixed inset-0 z-40 flex items-center justify-center bg-black/25 backdrop-blur-[1px] border-none cursor-pointer animate-fade-in"
   >

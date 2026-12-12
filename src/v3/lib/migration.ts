@@ -91,6 +91,7 @@ function convertV2CardsToFact(
     totalAttempts,
     correctAttempts,
     masteredVariants,
+    directSolves: 0,
   };
 }
 

@@ -54,6 +54,7 @@ export function generatePlusMinusFacts(): FactFamily[] {
         totalAttempts: 0,
         correctAttempts: 0,
         masteredVariants: [],
+        directSolves: 0,
       });
     }
   }
@@ -84,6 +85,7 @@ export function generateMultFacts(): FactFamily[] {
         totalAttempts: 0,
         correctAttempts: 0,
         masteredVariants: [],
+        directSolves: 0,
       });
     }
   }
@@ -195,6 +197,20 @@ export function selectGuidedTaskVariant(fact: FactFamily): TaskVariant {
 
   const pool: TaskVariant[] = [baseVar, pickGap(), inverseVar];
   return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/**
+ * Prüft, ob für eine Aufgabe die bestehende Kernaufgaben-Herleitung verfügbar ist
+ * (1×1-Grundaufgabe mit Nicht-Kernfaktoren 3, 4, 6, 7, 8, 9).
+ */
+export function isDerivableTask(fact: FactFamily, variant: TaskVariant): boolean {
+  const core = new Set([1, 2, 5, 10]);
+  return (
+    fact.mode === 'mult' &&
+    variant === 'mult' &&
+    !core.has(fact.a) &&
+    !core.has(fact.b)
+  );
 }
 
 export function getMultiplicationStrategyHint(a: number, b: number, c: number): string {

@@ -67,7 +67,8 @@ export function applySM2ToFact(
   isCorrect: boolean,
   responseTimeMs: number,
   now: number = Date.now(),
-  isReversal = false
+  isReversal = false,
+  solvedViaDerive = false
 ): SM2FactEvaluationResult {
   const quality = evaluateResponseQuality(isCorrect, responseTimeMs, fact.mode);
   const secondsStr = (responseTimeMs / 1000).toFixed(1).replace('.', ',');
@@ -89,6 +90,7 @@ export function applySM2ToFact(
       lastQuality: 0,
       lastResponseMs: Math.round(responseTimeMs),
       totalAttempts: fact.totalAttempts + 1,
+      directSolves: 0,
     };
 
     return {
@@ -161,6 +163,10 @@ export function applySM2ToFact(
     nextMastered.push(variant);
   }
 
+  const nextDirectSolves = solvedViaDerive
+    ? (fact.directSolves ?? 0)
+    : (fact.directSolves ?? 0) + 1;
+
   const updatedFact: FactFamily = {
     ...fact,
     repetitions: nextRepetitions,
@@ -172,6 +178,7 @@ export function applySM2ToFact(
     totalAttempts: fact.totalAttempts + 1,
     correctAttempts: fact.correctAttempts + 1,
     masteredVariants: nextMastered,
+    directSolves: nextDirectSolves,
   };
 
   return {

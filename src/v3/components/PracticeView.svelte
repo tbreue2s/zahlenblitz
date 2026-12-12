@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import {
     playCelebrationSound,
     playErrorSound,
@@ -12,9 +12,10 @@
     hapticSuccess,
   } from '../lib/haptics';
   import type { QueuedTaskV3 } from '../lib/chapters';
-  import { formatEquationPartsV3 } from '../lib/generator';
+  import { formatEquationPartsV3, isDerivableTask } from '../lib/generator';
   import { applySM2ToFact, FAST_THRESHOLD_MS, isDigitReversal } from '../lib/sm2';
   import type { FactFamily } from '../lib/types';
+  import DerivePracticeView from './DerivePracticeView.svelte';
   import Keypad from './Keypad.svelte';
   import LandscapeMotivator from './LandscapeMotivator.svelte';
   import MontessoriBeads from './MontessoriBeads.svelte';
@@ -23,6 +24,9 @@
   interface Props {
     initialQueue: QueuedTaskV3[];
     soundEnabled: boolean;
+    guidedMode?: boolean;
+    freeModeDerive?: boolean;
+    initialSkipDerive?: boolean;
     onToggleSound?: () => void;
     timeFeedbackEnabled?: boolean;
     onToggleTimeFeedback?: () => void;
@@ -39,6 +43,9 @@
   let {
     initialQueue,
     soundEnabled,
+    guidedMode = true,
+    freeModeDerive = false,
+    initialSkipDerive = false,
     onToggleSound,
     timeFeedbackEnabled = true,
     onToggleTimeFeedback,
@@ -52,6 +59,9 @@
   let inputDigits = $state('');
 
   let taskStartMs = $state(0);
+  let motivatorDismissed = $state(false);
+  let skippedDerive = $state(false);
+  let inputBoxEl = $state<HTMLDivElement | null>(null);
   let autoNextTimeout: ReturnType<typeof setTimeout> | null = null;
 
   let feedbackState = $state<'idle' | 'correct' | 'wrong' | 'retry_correct'>('idle');
@@ -74,19 +84,60 @@
   let equationParts = $derived(
     currentTask ? formatEquationPartsV3(currentTask.fact, currentTask.variant) : null
   );
+  let canDeriveCurrentTask = $derived(
+    currentTask !== undefined && isDerivableTask(currentTask.fact, currentTask.variant)
+  );
+  let shouldShowDerive = $derived(
+    !sessionFinished &&
+      canDeriveCurrentTask &&
+      !skippedDerive &&
+      (guidedMode ? (currentTask.fact.directSolves ?? 0) < 3 : freeModeDerive)
+  );
 
   let canSubmit = $derived(
-    feedbackState === 'idle' && inputDigits.trim().length > 0
+    !shouldShowDerive && feedbackState === 'idle' && inputDigits.trim().length > 0
   );
   let canDelete = $derived(
-    feedbackState === 'idle' && inputDigits.length > 0
+    !shouldShowDerive && feedbackState === 'idle' && inputDigits.length > 0
   );
 
   onMount(() => {
     queue = [...initialQueue];
     currentIndex = 0;
-    startTaskTimer();
+    skippedDerive = initialSkipDerive;
   });
+
+  function handleMotivatorDismiss() {
+    motivatorDismissed = true;
+    if (currentIndex === 0 && feedbackState === 'idle' && !shouldShowDerive) {
+      startTaskTimer();
+    }
+  }
+
+  async function handleSkipToDirect() {
+    skippedDerive = true;
+    startTaskTimer();
+    await tick();
+    inputBoxEl?.focus();
+  }
+
+  function handleEmbeddedDeriveComplete(starsEarned: number) {
+    if (!currentTask) return;
+    const result = applySM2ToFact(
+      currentTask.fact,
+      currentTask.variant,
+      true,
+      5000,
+      Date.now(),
+      false,
+      true
+    );
+    seenFactIds.add(currentTask.fact.id);
+    sessionCorrectFirstTry++;
+    sessionStars += starsEarned;
+    onFactEvaluated(result.updatedFact, starsEarned, true, false);
+    advanceNext();
+  }
 
   onDestroy(() => {
     clearTimers();
@@ -134,7 +185,7 @@
     if (!canSubmit) return;
     clearTimers();
 
-    const responseMs = Math.max(100, Date.now() - taskStartMs);
+    const responseMs = taskStartMs > 0 ? Math.max(100, Date.now() - taskStartMs) : 1000;
     lastResponseMs = responseMs;
     const userAnswer = Number.parseInt(inputDigits, 10);
     const isCorrect = userAnswer === equationParts.solution;
@@ -161,6 +212,7 @@
           lastQuality: 0,
           totalAttempts: currentTask.fact.totalAttempts + 1,
           correctAttempts: currentTask.fact.correctAttempts + 1,
+          directSolves: (currentTask.fact.directSolves ?? 0) + 1,
         };
         starsToAward = 1;
         sessionStars += 1;
@@ -189,6 +241,7 @@
           dueDate: Date.now(),
           lastQuality: 0,
           totalAttempts: currentTask.fact.totalAttempts + 1,
+          directSolves: 0,
         };
         queue = [...queue, { ...currentTask, fact: factToSave }];
         onFactEvaluated(factToSave, 0, false, false);
@@ -272,10 +325,18 @@
     inputDigits = '';
     lastUserAnswer = null;
     lastIsReversal = false;
+    skippedDerive = false;
 
     if (currentIndex + 1 < queue.length) {
+      const nextTask = queue[currentIndex + 1];
+      const nextWillDerive =
+        nextTask !== undefined &&
+        isDerivableTask(nextTask.fact, nextTask.variant) &&
+        (guidedMode ? (nextTask.fact.directSolves ?? 0) < 3 : freeModeDerive);
       currentIndex++;
-      startTaskTimer();
+      if (!nextWillDerive && motivatorDismissed) {
+        startTaskTimer();
+      }
     } else {
       sessionFinished = true;
       playCelebrationSound(soundEnabled);
@@ -284,7 +345,7 @@
   }
 </script>
 
-<LandscapeMotivator />
+<LandscapeMotivator onDismiss={handleMotivatorDismiss} />
 <div class="app-container-wide space-y-3 sm:space-y-4 pb-6">
   {#if !sessionFinished && currentTask && equationParts}
     <!-- Top Nav: Abbruch, Fortschritt & Zähler -->
@@ -344,6 +405,20 @@
     </div>
 
     <!-- Aufgabenbereich -->
+    {#if shouldShowDerive}
+      {#key `${currentIndex}_${currentTask.fact.id}`}
+        <DerivePracticeView
+          initialFacts={[currentTask.fact]}
+          {soundEnabled}
+          embedded={true}
+          onTaskCompleted={() => {}}
+          onSkipToDirect={handleSkipToDirect}
+          onEmbeddedComplete={(stars) => handleEmbeddedDeriveComplete(stars)}
+          {onFinishSession}
+          {onRestartSession}
+        />
+      {/key}
+    {:else}
     <div class="space-y-3 sm:space-y-4">
       <!-- Große Aufgabenkarte -->
       <div
@@ -430,7 +505,9 @@
             {/if}
 
             <div
-              class="min-w-16 px-3 py-1 rounded-2xl border-2 text-center transition-all {
+              bind:this={inputBoxEl}
+              tabindex="-1"
+              class="min-w-16 px-3 py-1 rounded-2xl border-2 text-center transition-all focus:outline-hidden focus:ring-2 focus:ring-indigo-400/50 {
                 feedbackState === 'correct' || feedbackState === 'retry_correct'
                   ? 'border-emerald-500 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300'
                   : 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/40 text-slate-900 dark:text-white'
@@ -476,6 +553,7 @@
         />
       </div>
     </div>
+    {/if}
   {:else if sessionFinished}
     <!-- RUNDEN-ABSCHLUSS -->
     <div class="bg-white dark:bg-[#1c1c1e] rounded-3xl p-6 border-2 border-slate-200 dark:border-slate-800 text-center shadow-lg space-y-4 animate-slide-up">

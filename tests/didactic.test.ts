@@ -6,6 +6,7 @@ import {
   formatPracticeOperationsLabel,
   generateMultFacts,
   generatePlusMinusFacts,
+  isDerivableTask,
   normalizePracticeOperations,
   selectGuidedTaskVariant,
   selectTaskVariant,
@@ -674,6 +675,29 @@ for (const df of deriveQueue) {
   assert.strictEqual(isKernaufgabeFactor(df.b), false, `${df.a}·${df.b}: b darf keine Kernaufgabe sein`);
 }
 
-console.log('✓ Test 9 bestanden: Freie 3-Zeilen-Herleitung (alle Wege, Kernaufgaben-Erkennung & Fehler-Check) und Queue.');
+// 9) Adaptive Herleiten-Steuerung & directSolves-Migration (ohne directSolves-Feld aus Altbestand)
+const legacyFactWithoutDirectSolves = { ...multFacts.find((f) => f.a === 7 && f.b === 8)! };
+delete (legacyFactWithoutDirectSolves as Partial<FactFamily>).directSolves;
+assert.strictEqual(isDerivableTask(legacyFactWithoutDirectSolves, 'mult'), true, '7·8 muss herleitbar sein');
+assert.strictEqual(isDerivableTask(legacyFactWithoutDirectSolves, 'div'), false, 'Geteilt ist nicht herleitbar');
+assert.strictEqual(isDerivableTask(multFacts.find((f) => f.a === 2 && f.b === 5)!, 'mult'), false, 'Kernaufgabe 2·5 braucht keine Herleitung');
+
+// Lösung über Herleitung -> directSolves bleibt 0
+const afterDerive = applySM2ToFact(legacyFactWithoutDirectSolves, 'mult', true, 5000, Date.now(), false, true);
+assert.strictEqual(afterDerive.updatedFact.directSolves, 0, 'Über Herleitung gelöst -> directSolves bleibt unverändert');
+
+// 3x direkt gelöst -> directSolves steigt auf 3
+const d1 = applySM2ToFact(afterDerive.updatedFact, 'mult', true, 3500, Date.now(), false, false);
+assert.strictEqual(d1.updatedFact.directSolves, 1);
+const d2 = applySM2ToFact(d1.updatedFact, 'mult', true, 3500, Date.now(), false, false);
+assert.strictEqual(d2.updatedFact.directSolves, 2);
+const d3 = applySM2ToFact(d2.updatedFact, 'mult', true, 3500, Date.now(), false, false);
+assert.strictEqual(d3.updatedFact.directSolves, 3);
+
+// Fehler setzt directSolves zurück auf 0
+const dFail = applySM2ToFact(d3.updatedFact, 'mult', false, 4000, Date.now(), false, false);
+assert.strictEqual(dFail.updatedFact.directSolves, 0, 'Fehler muss directSolves auf 0 zurücksetzen');
+
+console.log('✓ Test 9 bestanden: Freie 3-Zeilen-Herleitung, directSolves-Migration & adaptive Steuerung.');
 
 console.log('=== ALLE DIDAKTISCHEN TESTS ERFOLGREICH BESTANDEN! ===');

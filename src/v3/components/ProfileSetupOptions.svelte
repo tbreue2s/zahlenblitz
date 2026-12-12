@@ -44,16 +44,16 @@
         ]
   );
 
-  let isAllMixSelected = $derived(activeOps.length === 3);
-
-  function selectSingleOperation(kind: OperationKind) {
-    playKeyTap(soundEnabled);
-    onChangeOperation([kind]);
-  }
-
-  function selectAllMixOperations() {
-    playKeyTap(soundEnabled);
-    onChangeOperation(['base', 'gap', 'inverse']);
+  function toggleOperation(kind: OperationKind) {
+    if (activeOps.includes(kind)) {
+      if (activeOps.length <= 1) return;
+      playKeyTap(soundEnabled);
+      onChangeOperation(activeOps.filter((k) => k !== kind));
+    } else {
+      playKeyTap(soundEnabled);
+      const order: OperationKind[] = ['base', 'gap', 'inverse'];
+      onChangeOperation(order.filter((k) => k === kind || activeOps.includes(k)));
+    }
   }
 </script>
 
@@ -103,14 +103,14 @@
       <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block px-0.5">
         Aufgabenarten
       </span>
-      <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Aufgabenarten wählen">
+      <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="Aufgabenarten wählen">
         {#each operationOptions as opt (opt.id)}
-          {@const selected = !isAllMixSelected && activeOps.includes(opt.id)}
+          {@const selected = activeOps.includes(opt.id)}
           <button
             type="button"
-            onclick={() => selectSingleOperation(opt.id)}
+            onclick={() => toggleOperation(opt.id)}
             aria-pressed={selected}
-            class="py-1.5 px-1.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer flex items-center justify-center gap-1 active:scale-95 {
+            class="py-1.5 px-2 rounded-xl border text-[11px] font-extrabold transition cursor-pointer flex items-center justify-center gap-1 active:scale-95 {
               selected
                 ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff]'
                 : 'bg-slate-100 dark:bg-slate-800/70 border-transparent text-slate-600 dark:text-slate-300 opacity-80 hover:opacity-100'
@@ -118,20 +118,11 @@
           >
             <span>{opt.icon}</span>
             <span class="truncate">{opt.label}</span>
+            {#if selected}
+              <span class="text-[10px] font-black" aria-hidden="true">✓</span>
+            {/if}
           </button>
         {/each}
-        <button
-          type="button"
-          onclick={selectAllMixOperations}
-          aria-pressed={isAllMixSelected}
-          class="py-1.5 px-1.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer flex items-center justify-center gap-1 active:scale-95 {
-            isAllMixSelected
-              ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff]'
-              : 'bg-slate-100 dark:bg-slate-800/70 border-transparent text-slate-600 dark:text-slate-300 opacity-80 hover:opacity-100'
-          }"
-        >
-          <span class="truncate">Alle / Mix</span>
-        </button>
       </div>
     </div>
   {/if}

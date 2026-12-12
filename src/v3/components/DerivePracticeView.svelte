@@ -25,8 +25,11 @@
   interface Props {
     initialFacts: FactFamily[];
     soundEnabled: boolean;
+    embedded?: boolean;
     onToggleSound?: () => void;
     onTaskCompleted: (starsEarned: number) => void;
+    onSkipToDirect?: () => void;
+    onEmbeddedComplete?: (starsEarned: number, usedKernaufgaben: boolean) => void;
     onFinishSession: (completed?: boolean) => void;
     onRestartSession: () => void;
   }
@@ -34,8 +37,11 @@
   let {
     initialFacts,
     soundEnabled,
+    embedded = false,
     onToggleSound,
     onTaskCompleted,
+    onSkipToDirect,
+    onEmbeddedComplete,
     onFinishSession,
     onRestartSession,
   }: Props = $props();
@@ -66,6 +72,8 @@
   let sessionStars = $state(0);
   let sessionWithKernaufgaben = $state(0);
   let sessionSolvedCount = $state(0);
+  let lastSolvedStars = $state(0);
+  let lastUsedKernaufgaben = $state(false);
   let autoNextTimeout: ReturnType<typeof setTimeout> | null = null;
 
   let currentFact = $derived(queue[currentIndex]);
@@ -332,6 +340,8 @@
         sessionWithKernaufgaben += 1;
       }
       const stars = result.usedKernaufgaben && !hadErrorOnCurrent ? 2 : 1;
+      lastSolvedStars = stars;
+      lastUsedKernaufgaben = result.usedKernaufgaben;
       sessionStars += stars;
       onTaskCompleted(stars);
 
@@ -361,6 +371,11 @@
 
   function advanceNext() {
     clearTimers();
+    if (embedded && onEmbeddedComplete) {
+      const stars = feedbackState === 'revealed' ? 0 : lastSolvedStars;
+      onEmbeddedComplete(stars, lastUsedKernaufgaben);
+      return;
+    }
     if (currentIndex + 1 < queue.length) {
       currentIndex += 1;
       resetTaskInputs();
@@ -392,48 +407,52 @@
   </button>
 {/snippet}
 
-<LandscapeMotivator />
-<div class="app-container-wide space-y-3 sm:space-y-4 pb-6">
+{#if !embedded}
+  <LandscapeMotivator />
+{/if}
+<div class={embedded ? 'space-y-3 sm:space-y-4' : 'app-container-wide space-y-3 sm:space-y-4 pb-6'}>
   {#if !sessionFinished && currentFact}
-    <!-- Top Nav -->
-    <div class="flex items-center justify-between gap-3 text-xs">
-      <button
-        type="button"
-        onclick={() => onFinishSession(false)}
-        class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-100 dark:hover:bg-slate-700/60 cursor-pointer"
-      >
-        ✕ Beenden
-      </button>
+    {#if !embedded}
+      <!-- Top Nav -->
+      <div class="flex items-center justify-between gap-3 text-xs">
+        <button
+          type="button"
+          onclick={() => onFinishSession(false)}
+          class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-100 dark:hover:bg-slate-700/60 cursor-pointer"
+        >
+          ✕ Beenden
+        </button>
 
-      <div class="flex-1 bg-slate-200 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
-        <div
-          class="bg-amber-500 h-full transition-all duration-200"
-          style="width: {Math.round((currentIndex / queue.length) * 100)}%"
-        ></div>
-      </div>
+        <div class="flex-1 bg-slate-200 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+          <div
+            class="bg-amber-500 h-full transition-all duration-200"
+            style="width: {Math.round((currentIndex / queue.length) * 100)}%"
+          ></div>
+        </div>
 
-      <div class="flex items-center gap-2">
-        {#if onToggleSound}
-          <button
-            type="button"
-            onclick={onToggleSound}
-            class="w-7 h-7 rounded-full flex items-center justify-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer transition active:scale-95"
-            title={soundEnabled ? 'Ton stumm' : 'Ton an'}
-            aria-label={soundEnabled ? 'Ton stumm schalten' : 'Ton einschalten'}
-          >
-            {#if soundEnabled}
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 5.5a9 9 0 010 13"/></svg>
-            {:else}
-              <svg class="w-3.5 h-3.5 opacity-55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
-            {/if}
-          </button>
-        {/if}
+        <div class="flex items-center gap-2">
+          {#if onToggleSound}
+            <button
+              type="button"
+              onclick={onToggleSound}
+              class="w-7 h-7 rounded-full flex items-center justify-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer transition active:scale-95"
+              title={soundEnabled ? 'Ton stumm' : 'Ton an'}
+              aria-label={soundEnabled ? 'Ton stumm schalten' : 'Ton einschalten'}
+            >
+              {#if soundEnabled}
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 5.5a9 9 0 010 13"/></svg>
+              {:else}
+                <svg class="w-3.5 h-3.5 opacity-55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+              {/if}
+            </button>
+          {/if}
 
-        <div class="text-slate-500 dark:text-slate-400 font-extrabold tabular-nums">
-          {currentIndex + 1} / {queue.length}
+          <div class="text-slate-500 dark:text-slate-400 font-extrabold tabular-nums">
+            {currentIndex + 1} / {queue.length}
+          </div>
         </div>
       </div>
-    </div>
+    {/if}
 
     <div class="space-y-3 sm:space-y-4">
       <!-- Aufgabenkarte -->
@@ -449,28 +468,43 @@
         }"
       >
         <!-- Kopfzeile -->
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700/60">
             <span>👑</span>
             <span>Herleiten · Ohne Zeitdruck</span>
           </span>
 
-          {#if !isInputLocked}
-            <button
-              type="button"
-              onclick={() => {
-                showBeadHint = !showBeadHint;
-                playKeyTap(soundEnabled);
-              }}
-              class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border cursor-pointer transition {
-                showBeadHint
-                  ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff]'
-                  : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-              }"
-            >
-              👁️ {showBeadHint ? 'Perlen aus' : 'Perlen-Hilfe'}
-            </button>
-          {/if}
+          <div class="flex items-center gap-1.5">
+            {#if onSkipToDirect && !isInputLocked}
+              <button
+                type="button"
+                onclick={() => {
+                  playKeyTap(soundEnabled);
+                  onSkipToDirect?.();
+                }}
+                class="text-[11px] font-black px-3 py-1 rounded-full border-none cursor-pointer transition bg-[#0a6cff] hover:bg-[#2b7fff] text-white dark:bg-[#4c9aff] dark:hover:bg-[#6aaeff] dark:text-[#00112b] shadow-2xs active:scale-95"
+              >
+                ⚡ Direkt lösen
+              </button>
+            {/if}
+
+            {#if !isInputLocked}
+              <button
+                type="button"
+                onclick={() => {
+                  showBeadHint = !showBeadHint;
+                  playKeyTap(soundEnabled);
+                }}
+                class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border cursor-pointer transition {
+                  showBeadHint
+                    ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff]'
+                    : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                }"
+              >
+                👁️ {showBeadHint ? 'Perlen aus' : 'Perlen-Hilfe'}
+              </button>
+            {/if}
+          </div>
         </div>
 
         <!-- Zielaufgabe -->
