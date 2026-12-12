@@ -12,9 +12,11 @@
   import { ALL_STICKERS } from '../lib/stickers';
   import {
     countDueFactsV3,
+    getLocalDateString,
     getProfileDefaultAvatar,
     getWeakSpotFactsV3,
   } from '../lib/storage';
+  import { scrollLock } from '../lib/scrollLock';
   import type {
     FactFamily,
     GameMode,
@@ -107,6 +109,7 @@
 
   let activeFactsScope = $derived(scopedFacts ?? facts);
   let dueCount = $derived(countDueFactsV3(activeFactsScope));
+  let hasPracticedToday = $derived(stats.lastPracticeDate === getLocalDateString());
   let weakSpotCount = $derived(getWeakSpotFactsV3(activeFactsScope).length);
   let canAffordNewSticker = $derived.by(() => {
     const unlocked = new Set(activeProfile.unlockedStickers ?? []);
@@ -281,7 +284,7 @@
   }
 </script>
 
-<div class="w-full max-w-lg md:max-w-3xl lg:max-w-4xl mx-auto space-y-3.5 pb-8 text-[#0f1115] dark:text-white">
+<div class="w-full max-w-lg sm:max-w-2xl md:max-w-4xl lg:max-w-5xl mx-auto space-y-3.5 pb-8 text-[#0f1115] dark:text-white">
   <!-- 1. KOPFZEILE MIT PROFIL, STERNEN & EINSTELLUNGEN -->
   <header class="flex items-center justify-between px-1 pt-1 relative">
     <!-- Profil-Button -->
@@ -512,23 +515,7 @@
 
   <!-- 3. HERO: TAGES-MISSION -->
   <section class="bg-white dark:bg-[#1c1c1e] rounded-[22px] p-5 border border-black/[0.07] dark:border-white/[0.07]" aria-label="Tages-Mission">
-    <div class="flex items-center justify-between gap-2">
-      <span class="text-xs font-bold text-[#0a6cff] dark:text-[#4c9aff] bg-[#e8f0ff] dark:bg-[#4c9aff]/15 px-3 py-1 rounded-full">
-        Tages-Mission
-      </span>
-      <span class="text-xs text-[#6b7280] dark:text-[#98989f] font-semibold flex items-center gap-1.5">
-        {#if dueCount > 0}
-          <span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span> {dueCount} fällig
-        {:else}
-          <span class="text-emerald-500 font-black">✓</span> Alles aufgefrischt!
-        {/if}
-      </span>
-    </div>
-
-    <h2 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight whitespace-nowrap text-[#0f1115] dark:text-white mt-3.5 mb-0">
-      {isDeriveActive ? `${dailyTaskCount} Aufgaben herleiten` : `${dailyTaskCount} Aufgaben für heute`}
-    </h2>
-    <p class="text-[13px] text-[#6b7280] dark:text-[#98989f] font-semibold mt-1 mb-0">
+    <p class="text-[13px] text-[#6b7280] dark:text-[#98989f] font-semibold m-0">
       {activeWorldSummary} · {isDeriveActive ? 'Erst herleiten (ohne Tempo)' : activeOperationSummary}
     </p>
 
@@ -602,7 +589,7 @@
 
       {#if isPreviewLockedWorld}
         <div class="text-[11px] font-semibold text-[#4b5563] dark:text-slate-300 bg-[#f6f7f9] dark:bg-white/[0.06] px-3 py-2 rounded-2xl animate-fade-in">
-          🔒 <strong>Vorschau:</strong> Welt {lockedWorldNotice} schaltet sich frei, sobald 80 % von Welt {(lockedWorldNotice ?? 2) - 1} hellgrün sind (oder über Optionen → Lernpfad: Frei).
+          🔒 <strong>Vorschau:</strong> Welt {lockedWorldNotice} schaltet sich frei, sobald 80 % von Welt {(lockedWorldNotice ?? 2) - 1} hellgrün sind (oder über Optionen → Alle freigeschaltet).
         </div>
       {/if}
 
@@ -671,8 +658,10 @@
       <span>
         {#if isPreviewLockedWorld}
           Mit {activeWorldShortLabel} starten
+        {:else if hasPracticedToday && dueCount === 0}
+          Nochmal üben
         {:else}
-          Los geht’s
+          Tagesmission
         {/if}
       </span>
     </button>
@@ -836,7 +825,8 @@
 <!-- LOB-MODAL: KEINE WACKELKANDIDATEN -->
 {#if showNoWeakSpotsModal}
   <div
-    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in select-none"
+    use:scrollLock
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in select-none overscroll-contain"
     role="dialog"
     aria-modal="true"
     aria-label="Keine Wackelkandidaten"

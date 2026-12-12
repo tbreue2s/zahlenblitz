@@ -21,6 +21,7 @@
     ONBOARDING_COMPLETED_KEY,
     registerDailyPracticeV3,
     saveV3ProfilesAndActiveId,
+    type NewProfileOptionsV3,
   } from './lib/storage';
   import type {
     FactFamily,
@@ -452,16 +453,31 @@
     saveV3ProfilesAndActiveId(profiles, id);
   }
 
-  function handleCreateProfile(name: string, avatar: string, mode: GameMode = 'plusminus') {
-    const fresh = createNewProfileV3(name, avatar, mode);
+  function handleCreateProfile(
+    name: string,
+    avatar: string,
+    mode: GameMode = 'plusminus',
+    options?: NewProfileOptionsV3
+  ) {
+    const fresh = createNewProfileV3(name, avatar, mode, options);
     persistAll([...profiles, fresh], fresh.id);
   }
 
-  function handleCompleteOnboarding(name: string, avatar: string, mode: GameMode) {
+  function handleCompleteOnboarding(
+    name: string,
+    avatar: string,
+    mode: GameMode,
+    options?: NewProfileOptionsV3
+  ) {
     showOnboarding = false;
     try {
       window.localStorage.setItem(ONBOARDING_COMPLETED_KEY, 'true');
     } catch {}
+    const freeWorldChoice = options?.freeWorldChoice ?? false;
+    const timeFeedbackEnabled = options?.timeFeedbackEnabled ?? true;
+    const practiceOperation = options?.practiceOperation ?? ['base'];
+    const practiceWorldScope: PracticeWorldScope = freeWorldChoice ? 'all' : 1;
+
     updateActiveProfile((prof) => ({
       ...prof,
       name,
@@ -469,6 +485,19 @@
       defaultAvatar: avatar,
       activeBadge: undefined,
       activeGameMode: mode,
+      freeWorldChoice,
+      multStats: {
+        ...prof.multStats,
+        timeFeedbackEnabled,
+        practiceOperation,
+        practiceWorldScope,
+      },
+      plusMinusStats: {
+        ...prof.plusMinusStats,
+        timeFeedbackEnabled,
+        practiceOperation,
+        practiceWorldScope,
+      },
     }));
   }
 

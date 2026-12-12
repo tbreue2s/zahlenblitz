@@ -8,6 +8,7 @@
     type StickerItem,
   } from '../lib/stickers';
   import { playCelebrationSound, playKeyTap, triggerHaptic } from '../lib/audio';
+  import { scrollLock } from '../lib/scrollLock';
 
   interface Props {
     initialStars: number;
@@ -97,7 +98,8 @@
 </script>
 
 <div
-  class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4 animate-fade-in"
+  use:scrollLock
+  class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4 animate-fade-in overscroll-contain"
   onclick={(e) => {
     if (e.target === e.currentTarget) props.onClose();
   }}

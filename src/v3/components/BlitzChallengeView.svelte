@@ -20,6 +20,7 @@
     PracticeWorldScope,
   } from '../lib/types';
   import Keypad from './Keypad.svelte';
+  import LandscapeMotivator from './LandscapeMotivator.svelte';
 
   interface Props {
     facts: FactFamily[];
@@ -213,7 +214,8 @@
   });
 </script>
 
-<div class="w-full max-w-md md:max-w-2xl lg:max-w-3xl mx-auto space-y-4 pb-6 select-none animate-fade-in">
+<LandscapeMotivator />
+<div class="w-full max-w-md sm:max-w-2xl md:max-w-4xl lg:max-w-5xl mx-auto space-y-4 pb-6 select-none animate-fade-in">
   <!-- Top Nav: Abbruch, Timer & Live-Score -->
   <div class="flex items-center justify-between gap-3 text-xs">
     <button

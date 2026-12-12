@@ -1,14 +1,21 @@
 <script lang="ts">
-  import { AVAILABLE_AVATARS } from '../lib/storage';
-  import type { GameMode } from '../lib/types';
+  import { AVAILABLE_AVATARS, type NewProfileOptionsV3 } from '../lib/storage';
+  import type { GameMode, PracticeOperation } from '../lib/types';
   import { playKeyTap, playSuccessSound } from '../lib/audio';
+  import { scrollLock } from '../lib/scrollLock';
+  import ProfileSetupOptions from './ProfileSetupOptions.svelte';
 
   interface Props {
     initialName?: string;
     initialAvatar?: string;
     initialMode?: GameMode;
     soundEnabled?: boolean;
-    onComplete: (name: string, avatar: string, mode: GameMode) => void;
+    onComplete: (
+      name: string,
+      avatar: string,
+      mode: GameMode,
+      options: NewProfileOptionsV3
+    ) => void;
   }
 
   let {
@@ -22,6 +29,9 @@
   let name = $state('');
   let selectedAvatar = $state('🦊');
   let selectedMode = $state<GameMode | null>(null);
+  let timeFeedbackEnabled = $state(true);
+  let practiceOperation = $state<PracticeOperation>(['base']);
+  let freeWorldChoice = $state(false);
   let initialized = $state(false);
   let submittedAttempt = $state(false);
 
@@ -54,12 +64,17 @@
       return;
     }
     playSuccessSound(soundEnabled, false);
-    onComplete(name.trim(), selectedAvatar, selectedMode);
+    onComplete(name.trim(), selectedAvatar, selectedMode, {
+      timeFeedbackEnabled,
+      practiceOperation,
+      freeWorldChoice,
+    });
   }
 </script>
 
 <div
-  class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-3.5 sm:p-4 select-none animate-fade-in"
+  use:scrollLock
+  class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-3.5 sm:p-4 select-none animate-fade-in overscroll-contain"
   role="dialog"
   aria-modal="true"
   aria-label="Willkommen bei ZahlenBlitz"
@@ -189,6 +204,23 @@
           </button>
         {/each}
       </div>
+    </div>
+
+    <!-- 4. EINSTELLUNGEN -->
+    <div class="space-y-1.5">
+      <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block px-0.5">
+        4. Start-Einstellungen
+      </span>
+      <ProfileSetupOptions
+        gameMode={selectedMode ?? initialMode}
+        {timeFeedbackEnabled}
+        {practiceOperation}
+        {freeWorldChoice}
+        {soundEnabled}
+        onChangeTimeFeedback={(v) => (timeFeedbackEnabled = v)}
+        onChangeOperation={(op) => (practiceOperation = op)}
+        onChangeFreeWorldChoice={(v) => (freeWorldChoice = v)}
+      />
     </div>
 
     <!-- START-BUTTON -->

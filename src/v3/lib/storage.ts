@@ -162,22 +162,45 @@ export function ensureDefaultProfileV3(profiles: UserProfileV3[]): UserProfileV3
   return filtered;
 }
 
+export interface NewProfileOptionsV3 {
+  timeFeedbackEnabled?: boolean;
+  practiceOperation?: PracticeOperation;
+  freeWorldChoice?: boolean;
+}
+
 export function createNewProfileV3(
   name = 'Spieler 1',
   avatar = '🦊',
-  activeGameMode: GameMode = 'plusminus'
+  activeGameMode: GameMode = 'plusminus',
+  options?: NewProfileOptionsV3
 ): UserProfileV3 {
   const id = `user_v3_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const freeWorldChoice = options?.freeWorldChoice ?? false;
+  const timeFeedbackEnabled = options?.timeFeedbackEnabled ?? true;
+  const practiceOperation: PracticeOperation = options?.practiceOperation ?? ['base'];
+  const practiceWorldScope = freeWorldChoice ? ('all' as const) : (1 as const);
+
   return {
     id,
     name: name.trim() || 'Spieler 1',
     avatar,
     defaultAvatar: avatar,
     activeGameMode,
+    freeWorldChoice,
     createdAt: Date.now(),
-    multStats: getDefaultStatsV3(),
+    multStats: {
+      ...getDefaultStatsV3(),
+      timeFeedbackEnabled,
+      practiceOperation,
+      practiceWorldScope,
+    },
     multFacts: generateMultFacts(),
-    plusMinusStats: getDefaultStatsV3(),
+    plusMinusStats: {
+      ...getDefaultStatsV3(),
+      timeFeedbackEnabled,
+      practiceOperation,
+      practiceWorldScope,
+    },
     plusMinusFacts: generatePlusMinusFacts(),
     unlockedStickers: [],
   };

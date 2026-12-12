@@ -16,6 +16,7 @@
     WorldNumber,
   } from '../lib/types';
   import MontessoriBeads from './MontessoriBeads.svelte';
+  import { scrollLock } from '../lib/scrollLock';
 
   interface Props {
     gameMode: GameMode;
@@ -314,7 +315,8 @@
 {#if selectedFact}
   {@const vis = getVisualForFact(selectedFact)}
   <div
-    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in"
+    use:scrollLock
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in overscroll-contain"
     onclick={(e) => {
       if (e.target === e.currentTarget) selectedFact = null;
     }}
@@ -398,7 +400,8 @@
 {#if lockedPromptFact}
   {@const w = getFactWorld(lockedPromptFact)}
   <div
-    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in"
+    use:scrollLock
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in overscroll-contain"
     onclick={(e) => {
       if (e.target === e.currentTarget) lockedPromptFact = null;
     }}
@@ -436,7 +439,8 @@
 <!-- MODAL: FARB-LEGENDE -->
 {#if showLegendModal}
   <div
-    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4 animate-fade-in"
+    use:scrollLock
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4 animate-fade-in overscroll-contain"
     onclick={(e) => {
       if (e.target === e.currentTarget) showLegendModal = false;
     }}

@@ -16,6 +16,7 @@
   import { applySM2ToFact, FAST_THRESHOLD_MS, isDigitReversal } from '../lib/sm2';
   import type { FactFamily } from '../lib/types';
   import Keypad from './Keypad.svelte';
+  import LandscapeMotivator from './LandscapeMotivator.svelte';
   import MontessoriBeads from './MontessoriBeads.svelte';
   import TwentyFrame from './TwentyFrame.svelte';
 
@@ -283,7 +284,8 @@
   }
 </script>
 
-<div class="w-full max-w-md md:max-w-2xl lg:max-w-3xl mx-auto space-y-3 sm:space-y-4 pb-6">
+<LandscapeMotivator />
+<div class="w-full max-w-md sm:max-w-2xl md:max-w-4xl lg:max-w-5xl mx-auto space-y-3 sm:space-y-4 pb-6">
   {#if !sessionFinished && currentTask && equationParts}
     <!-- Top Nav: Abbruch, Fortschritt & Zähler -->
     <div class="flex items-center justify-between gap-3 text-xs">
@@ -444,32 +446,22 @@
 
           <!-- Feedback-Meldung bei Erfolg -->
           {#if feedbackState !== 'idle'}
-            <div class="mt-2.5 sm:mt-3 animate-fade-in space-y-1">
-              <div class="flex items-center justify-center gap-1.5">
-                {#if !timeFeedbackEnabled}
-                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                    ✓ Richtig gelöst!
-                  </span>
-                {:else if lastQuality === 4}
-                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 shadow-xs">
-                    ⚡ Blitz-Antwort! ({(lastResponseMs / 1000).toFixed(1)}s)
-                  </span>
-                {:else if lastQuality === 3}
-                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                    👍 Richtig gelöst! ({(lastResponseMs / 1000).toFixed(1)}s)
-                  </span>
-                {:else if lastQuality === 2}
-                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-700">
-                    🧠 Gut überlegt! ({(lastResponseMs / 1000).toFixed(1)}s)
-                  </span>
-                {/if}
-              </div>
-              <div class="text-sm font-black text-emerald-600 dark:text-emerald-400">
-                {feedbackTitle}
-              </div>
-              <div class="text-xs text-slate-500 dark:text-slate-400">
-                {feedbackSubtitle}
-              </div>
+            <div class="mt-2.5 sm:mt-3 animate-fade-in flex items-center justify-center">
+              {#if timeFeedbackEnabled && lastQuality === 4}
+                <span
+                  class="inline-flex items-center justify-center w-11 h-11 rounded-full text-2xl bg-amber-100 dark:bg-amber-950/80 text-amber-500 dark:text-amber-300 border border-amber-300 dark:border-amber-700 shadow-xs"
+                  aria-label="Blitzschnell"
+                >
+                  ⚡
+                </span>
+              {:else}
+                <span
+                  class="inline-flex items-center justify-center w-11 h-11 rounded-full text-2xl font-black bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-700 shadow-xs"
+                  aria-label="Richtig"
+                >
+                  ✓
+                </span>
+              {/if}
             </div>
           {:else}
             <div class="text-xs text-slate-400 mt-1.5 sm:mt-2">

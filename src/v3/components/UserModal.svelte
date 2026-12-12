@@ -5,9 +5,12 @@
     createNewProfileV3,
     downloadProfileBackupV3,
     saveV3ProfilesAndActiveId,
+    type NewProfileOptionsV3,
   } from '../lib/storage';
   import { themeManager } from '../../lib/theme.svelte';
-  import type { GameMode, UserProfileV3 } from '../lib/types';
+  import { scrollLock } from '../lib/scrollLock';
+  import type { GameMode, PracticeOperation, UserProfileV3 } from '../lib/types';
+  import ProfileSetupOptions from './ProfileSetupOptions.svelte';
 
   interface Props {
     gameMode?: GameMode;
@@ -15,7 +18,12 @@
     activeProfileId: string;
     onSwitchProfileGameMode: (profileId: string, mode: GameMode) => void;
     onSelectProfile: (id: string) => void;
-    onCreateProfile: (name: string, avatar: string, mode?: GameMode) => void;
+    onCreateProfile: (
+      name: string,
+      avatar: string,
+      mode?: GameMode,
+      options?: NewProfileOptionsV3
+    ) => void;
     onUpdateProfile: (id: string, name: string, avatar: string) => void;
     onDeleteProfile: (id: string) => void;
     onRestoreProfile: (prof: UserProfileV3) => void;
@@ -47,6 +55,9 @@
   let newName = $state('');
   let selectedAvatar = $state(AVAILABLE_AVATARS[0]);
   let newPlayerMode = $state<GameMode>('plusminus');
+  let newTimeFeedback = $state(true);
+  let newPracticeOp = $state<PracticeOperation>(['base']);
+  let newFreeWorldChoice = $state(false);
 
   let editingProfileId = $state<string | null>(null);
   let editNameInput = $state('');
@@ -69,12 +80,19 @@
     newName = '';
     selectedAvatar = AVAILABLE_AVATARS[0];
     newPlayerMode = 'plusminus';
+    newTimeFeedback = true;
+    newPracticeOp = ['base'];
+    newFreeWorldChoice = false;
     showCreateModal = true;
   }
 
   function handleCreate() {
     if (!newName.trim()) return;
-    onCreateProfile(newName.trim(), selectedAvatar, newPlayerMode);
+    onCreateProfile(newName.trim(), selectedAvatar, newPlayerMode, {
+      timeFeedbackEnabled: newTimeFeedback,
+      practiceOperation: newPracticeOp,
+      freeWorldChoice: newFreeWorldChoice,
+    });
     newName = '';
     showCreateModal = false;
   }
@@ -188,7 +206,8 @@
 </script>
 
 <div
-  class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4 animate-fade-in"
+  use:scrollLock
+  class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4 animate-fade-in overscroll-contain"
   onclick={(e) => {
     if (e.target === e.currentTarget) onClose();
   }}
@@ -433,7 +452,7 @@
                 Lernpfad:
               </span>
               <span class="text-[9px] text-slate-400 block">
-                {prof.freeWorldChoice ? 'Alle Welten frei wählbar' : 'Didaktisch geführt (Stufe für Stufe)'}
+                {prof.freeWorldChoice ? 'Alle Aufgaben freigeschaltet' : 'Didaktisch geführt'}
               </span>
             </div>
             <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40">
@@ -445,9 +464,9 @@
                     ? 'bg-indigo-600 text-white shadow-2xs'
                     : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }"
-                title="Geführter Pfad: Neue Welten schalten sich frei, wenn Vorstufen sitzen"
+                title="Didaktisch geführt: Neue Aufgaben schalten sich frei, wenn Vorstufen sitzen"
               >
-                🔒 Geführt
+                🔒 Didaktisch geführt
               </button>
               <button
                 type="button"
@@ -457,9 +476,9 @@
                     ? 'bg-indigo-600 text-white shadow-2xs'
                     : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }"
-                title="Freie Weltenwahl: Alle Welten sofort üben (z. B. für Hausaufgaben)"
+                title="Alle Aufgaben freigeschaltet: Alles sofort üben (z. B. für Hausaufgaben)"
               >
-                🔓 Frei
+                🔓 Alle freigeschaltet
               </button>
             </div>
           </div>
@@ -583,7 +602,8 @@
 <!-- POPUP: SPIELER LÖSCHEN -->
 {#if profToDelete}
   <div
-    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-fade-in"
+    use:scrollLock
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-fade-in overscroll-contain"
     onclick={(e) => {
       if (e.target === e.currentTarget) profToDelete = null;
     }}
@@ -633,7 +653,8 @@
 <!-- POPUP: PROFIL BEARBEITEN -->
 {#if editingProfileId}
   <div
-    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-fade-in"
+    use:scrollLock
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-fade-in overscroll-contain"
     onclick={(e) => {
       if (e.target === e.currentTarget) editingProfileId = null;
     }}
@@ -674,6 +695,15 @@
           </button>
         {/each}
       </div>
+      <ProfileSetupOptions
+        gameMode={newPlayerMode}
+        timeFeedbackEnabled={newTimeFeedback}
+        practiceOperation={newPracticeOp}
+        freeWorldChoice={newFreeWorldChoice}
+        onChangeTimeFeedback={(v) => (newTimeFeedback = v)}
+        onChangeOperation={(op) => (newPracticeOp = op)}
+        onChangeFreeWorldChoice={(v) => (newFreeWorldChoice = v)}
+      />
       <div class="flex gap-2 pt-1">
         <button
           type="button"
@@ -698,7 +728,8 @@
 <!-- POPUP: NEUEN SPIELER ANLEGEN -->
 {#if showCreateModal}
   <div
-    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-fade-in"
+    use:scrollLock
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-fade-in overscroll-contain"
     onclick={(e) => {
       if (e.target === e.currentTarget) showCreateModal = false;
     }}
@@ -710,7 +741,7 @@
     aria-modal="true"
     aria-label="Neuen Spieler anlegen"
   >
-    <div class="w-full max-w-sm bg-white dark:bg-[#1c1c1e] rounded-3xl border-2 border-indigo-500/30 p-5 space-y-3.5 shadow-2xl animate-scale-up">
+    <div class="w-full max-w-md bg-white dark:bg-[#1c1c1e] rounded-3xl border-2 border-indigo-500/30 p-5 space-y-3.5 shadow-2xl animate-scale-up max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h4 class="text-sm font-black text-slate-900 dark:text-white m-0">Neuen Spieler anlegen</h4>
         <button
@@ -763,6 +794,15 @@
           ✖️ 1x1 Meister (2./3. Kl.)
         </button>
       </div>
+      <ProfileSetupOptions
+        gameMode={newPlayerMode}
+        timeFeedbackEnabled={newTimeFeedback}
+        practiceOperation={newPracticeOp}
+        freeWorldChoice={newFreeWorldChoice}
+        onChangeTimeFeedback={(v) => (newTimeFeedback = v)}
+        onChangeOperation={(op) => (newPracticeOp = op)}
+        onChangeFreeWorldChoice={(v) => (newFreeWorldChoice = v)}
+      />
       <div class="flex gap-2 pt-1">
         <button
           type="button"
