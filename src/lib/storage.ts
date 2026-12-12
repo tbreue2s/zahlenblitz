@@ -858,7 +858,7 @@ export function buildSessionQueue(
   if (mode === 'daily') {
     // Auch bei vielen fälligen Karten (Backlog) mischen wir mindestens 25% neue Karten
     // (z. B. 3 von 12) bei, sofern es noch ungelernte Karten gibt.
-    // Dadurch bewegt sich der sichtbare Fortschritt in den Rechenwelten in JEDER Tages-Mission weiter!
+    // Dadurch bewegt sich der sichtbare Fortschritt in den Lernbereichen in JEDER Tages-Mission weiter!
     const hasNewCards = newCards.length > 0;
     const maxDueRatio = hasNewCards ? 0.75 : 1.0;
     const maxDue = Math.min(dueCards.length, Math.floor(sessionSize * maxDueRatio));

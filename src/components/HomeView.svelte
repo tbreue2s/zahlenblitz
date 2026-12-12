@@ -237,7 +237,7 @@
     </h2>
     <p class="text-xs text-slate-300 mt-0.5">
       {#if dueCount >= stats.sessionSize}
-        Mischt fällige Wiederholungen mit neuen Aufgaben für deine Rechenwelten.
+        Mischt fällige Wiederholungen mit neuen Aufgaben für deine Lernbereiche.
       {:else}
         {gameMode === 'mult'
           ? 'Startet mit Malaufgaben und nimmt automatisch Geteilt & Lücken dazu.'
@@ -268,15 +268,15 @@
     </button>
   </section>
 
-  <!-- 3. RECHENWELTEN: 3 KAPITEL MIT 3-STERNE-PROGRESSION -->
-  <section class="bg-white dark:bg-[#111827] rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-xs" aria-label="Rechenwelten">
+  <!-- 3. LERNBEREICHE: 3 KAPITEL MIT 3-STERNE-PROGRESSION -->
+  <section class="bg-white dark:bg-[#111827] rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-xs" aria-label="Lernbereiche">
     <div class="flex items-center justify-between mb-2">
       <div>
         <h3 class="text-xs font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5 m-0">
-          <span>🗺️</span> <span>Rechenwelten</span>
+          <span>🗺️</span> <span>Lernbereiche</span>
         </h3>
         <span class="text-[10px] text-slate-400">
-          Tippe auf eine Welt für Details &amp; Training
+          Tippe auf einen Bereich für Details &amp; Training
         </span>
       </div>
       <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">
@@ -581,7 +581,7 @@
         class="w-full bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-extrabold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition btn-calm-primary cursor-pointer border-none"
       >
         <span>🚀</span>
-        <span>Diese Rechenwelt jetzt üben</span>
+        <span>Diesen Bereich jetzt üben</span>
       </button>
     </div>
   </div>

@@ -1,6 +1,7 @@
 import {
   generateMultFacts,
   generatePlusMinusFacts,
+  selectGuidedTaskVariant,
   selectTaskVariant,
 } from './generator';
 import { checkHasV2Data, importProfilesFromV2 } from './migration';
@@ -8,6 +9,7 @@ import { getFactVisualStatus } from './sm2';
 import {
   getFactWorld,
   getScopedFactsV3,
+  isGuidedFactUnmasteredV3,
   isOperationUnmasteredV3,
   type QueuedTaskV3,
 } from './chapters';
@@ -381,18 +383,18 @@ export function smartShuffleV3(tasks: QueuedTaskV3[]): QueuedTaskV3[] {
 /**
  * Ordnet ungelernte Fakten didaktisch ausgewogen und abwechslungsreich:
  * - Verhindert starre Schleifenabfolgen (wie 1x1, 2x1, 3x1...)
- * - Welt 1 bei 1x1: Mischt die 4 Kernreihen (2er, 5er, 10er, 1er) im Round-Robin,
+ * - Bereich 1 bei 1x1: Mischt die 4 Kernreihen (2er, 5er, 10er, 1er) im Round-Robin,
  *   sodass Verdoppeln (2x) und Fünfersprünge (5x) von der ersten Session an gleichberechtigt
  *   neben den 1er- und 10er-Aufgaben vorkommen.
- * - Welt 1 bei Zahlen-Held: Ausgewogene Mischung aus Verdoppeln, Partnern zur 10,
+ * - Bereich 1 bei Zahlen-Held: Ausgewogene Mischung aus Verdoppeln, Partnern zur 10,
  *   Fast-Verdoppeln und Zerlegungen.
- * - Sukzessiver Weltenaufbau: Fakten aus freigeschalteten Welten werden weltweise
- *   (oder bei freeWorldChoice weltübergreifend) geordnet.
+ * - Sukzessiver Stufenaufbau: Fakten aus freigeschalteten Bereichen werden stufenweise
+ *   (oder im Freien Modus bereichsübergreifend) geordnet.
  */
 export function orderUnlearnedFactsV3(
   unlearnedRaw: FactFamily[],
   mode: GameMode,
-  freeWorldChoice = false
+  freeMode = false
 ): FactFamily[] {
   if (unlearnedRaw.length === 0) return [];
 
@@ -410,12 +412,12 @@ export function orderUnlearnedFactsV3(
     return result;
   };
 
-  // Hilfsfunktion zur didaktischen Ausbalancierung einer einzelnen Welt
-  const balanceWorld = (facts: FactFamily[], worldNum: number): FactFamily[] => {
+  // Hilfsfunktion zur didaktischen Ausbalancierung einer einzelnen Stufe
+  const balanceStage = (facts: FactFamily[], stageNum: number): FactFamily[] => {
     if (facts.length === 0) return [];
 
     if (mode === 'mult') {
-      if (worldNum === 1) {
+      if (stageNum === 1) {
         // Kernreihen: 2er (Verdoppeln), 5er, 10er, 1er gleichberechtigt mischen!
         const b2: FactFamily[] = [];
         const b5: FactFamily[] = [];
@@ -434,7 +436,7 @@ export function orderUnlearnedFactsV3(
           }
         }
         return roundRobin([b2, b5, b10, b1]);
-      } else if (worldNum === 2) {
+      } else if (stageNum === 2) {
         // Forscherreihen: 3er und 4er abwechselnd
         const b3 = facts.filter((f) => f.a === 3 || f.b === 3);
         const b4 = facts.filter((f) => !b3.includes(f));
@@ -445,7 +447,7 @@ export function orderUnlearnedFactsV3(
       }
     } else {
       // plusminus (Zahlen-Held)
-      if (worldNum === 1) {
+      if (stageNum === 1) {
         // Ausgewogener Mix: Verdoppeln, Partner zur 10, Fast-Verdoppeln, Zerlegungen
         const bDoubles = facts.filter((f) => f.a === f.b);
         const bTens = facts.filter((f) => f.c === 10 && f.a !== f.b);
@@ -454,56 +456,57 @@ export function orderUnlearnedFactsV3(
           (f) => !bDoubles.includes(f) && !bTens.includes(f) && !bNear.includes(f)
         );
         return roundRobin([bDoubles, bTens, bNear, bRest]);
-      } else if (worldNum === 2) {
+      } else if (stageNum === 2) {
         // Zehnerbündel (10+x / x+10), Verdoppeln > 10, Fast-Verdoppeln
         const bTens = facts.filter((f) => f.a === 10 || f.b === 10);
         const bDoubles = facts.filter((f) => f.a === f.b && !bTens.includes(f));
         const bRest = facts.filter((f) => !bTens.includes(f) && !bDoubles.includes(f));
         return roundRobin([bTens, bDoubles, bRest]);
       } else {
-        // Zehnerübergang: Bunt gemischt
         return [...facts].sort(() => Math.random() - 0.5);
       }
     }
   };
 
-  const w1 = balanceWorld(unlearnedRaw.filter((f) => getFactWorld(f) === 1), 1);
-  const w2 = balanceWorld(unlearnedRaw.filter((f) => getFactWorld(f) === 2), 2);
-  const w3 = balanceWorld(unlearnedRaw.filter((f) => getFactWorld(f) === 3), 3);
+  const s1 = balanceStage(unlearnedRaw.filter((f) => getFactWorld(f) === 1), 1);
+  const s2 = balanceStage(unlearnedRaw.filter((f) => getFactWorld(f) === 2), 2);
+  const s3 = balanceStage(unlearnedRaw.filter((f) => getFactWorld(f) === 3), 3);
 
-  if (freeWorldChoice) {
-    // Bei freier Weltenwahl: Round-Robin über alle 3 Welten
-    return roundRobin([w1, w2, w3]);
+  if (freeMode) {
+    // Im Freien Modus: Round-Robin über alle 3 Stufen
+    return roundRobin([s1, s2, s3]);
   }
 
-  // Didaktischer Standard-Pfad: Erst Welt 1 meistern, dann Welt 2, dann Welt 3
-  return [...w1, ...w2, ...w3];
+  // Geführter Modus: Erst Stufe 1 meistern, dann Stufe 2, dann Stufe 3
+  return [...s1, ...s2, ...s3];
 }
 
 /**
- * Erstellt die Tages-Mission (Daily Session Queue):
- * - Respektiert strikt den gewählten Welten-Scope (`1 | 2 | 3 | 'all'`) – alte fällige Fakten aus
- *   anderen Welten sickern NICHT durch und neue Welten werden nicht automatisch aufgezwungen.
- * - Verwendet für alle Aufgaben streng die explizit gewählte Rechenart (`PracticeOperation`).
+ * Erstellt die Tagesmission (Daily Session Queue):
+ * - Im Geführten Modus (`freeMode = false`): respektiert freigeschaltete Bereiche
+ *   und steigert Aufgabenarten vollautomatisch (Grundaufgabe → Lücken → Umkehraufgabe).
+ * - Im Freien Modus (`freeMode = true`): alle 100 Aufgaben aktiv, nutzt die gewählte Rechenart.
  */
 export function buildDailySessionQueueV3(
   facts: FactFamily[],
   sessionSize = 10,
   now = Date.now(),
-  freeWorldChoice = false,
+  freeMode = false,
   operation: PracticeOperation = 'base',
-  worldScope?: PracticeWorldScope
+  stageScope?: PracticeWorldScope
 ): QueuedTaskV3[] {
   const mode = facts[0]?.mode ?? 'mult';
+  const guided = !freeMode;
+  const effectiveRequestedScope = stageScope ?? 'all';
   const { scopedFacts, effectiveScope } = getScopedFactsV3(
     facts,
     mode,
-    freeWorldChoice,
-    worldScope
+    freeMode,
+    effectiveRequestedScope
   );
   const scopedIds = new Set(scopedFacts.map((f) => f.id));
 
-  // 1. Fällige Wiederholungen – STRENG begrenzt auf die aktuell gewählte Welt!
+  // 1. Fällige Wiederholungen – begrenzt auf den freigeschalteten Scope
   const due = facts
     .filter(
       (f) =>
@@ -518,17 +521,31 @@ export function buildDailySessionQueueV3(
     });
   const dueIds = new Set(due.map((f) => f.id));
 
-  // 2. Für die gewählte Rechenart noch ungelöste/ungemeisterte Fakten im Scope
-  const unlearnedRaw = scopedFacts.filter(
-    (f) => isOperationUnmasteredV3(f, operation) && !dueIds.has(f.id)
+  // 2. Noch ungelöste/ungemeisterte Fakten im Scope
+  const unlearnedRaw = scopedFacts.filter((f) =>
+    guided
+      ? isGuidedFactUnmasteredV3(f) && !dueIds.has(f.id)
+      : isOperationUnmasteredV3(f, operation) && !dueIds.has(f.id)
   );
 
-  const isMultiWorldScope =
+  const isMultiStageScope =
     effectiveScope === 'all' ||
     (Array.isArray(effectiveScope) && effectiveScope.length > 1);
-  const unlearned = orderUnlearnedFactsV3(unlearnedRaw, mode, isMultiWorldScope);
+  const freshUnlearned = unlearnedRaw.filter((f) => f.totalAttempts === 0);
+  const advancingUnlearned = unlearnedRaw.filter((f) => f.totalAttempts > 0);
+  const orderedFresh = orderUnlearnedFactsV3(
+    freshUnlearned,
+    mode,
+    freeMode && isMultiStageScope
+  );
+  const orderedAdvancing = orderUnlearnedFactsV3(
+    advancingUnlearned,
+    mode,
+    freeMode && isMultiStageScope
+  );
+  const unlearned = [...orderedFresh, ...orderedAdvancing];
 
-  // 3. Zukünftige Festigungs-Fakten (nur aus dem gewählten Welten-Scope)
+  // 3. Zukünftige Festigungs-Fakten (nur aus dem freigeschalteten Scope)
   const upcoming = facts
     .filter(
       (f) =>
@@ -563,7 +580,7 @@ export function buildDailySessionQueueV3(
     }
   }
 
-  // Falls alle Fakten des gewählten Scopes schon erledigt sind: zufällig aus diesem Scope auffüllen, NIEMALS aus anderen Welten!
+  // Falls alle Fakten des Scopes schon erledigt sind: zufällig aus diesem Scope auffüllen
   if (selectedFacts.length < sessionSize) {
     const fallbackPool = scopedFacts
       .filter((f) => !selectedFacts.some((s) => s.id === f.id))
@@ -571,10 +588,9 @@ export function buildDailySessionQueueV3(
     selectedFacts.push(...fallbackPool.slice(0, sessionSize - selectedFacts.length));
   }
 
-  // Alle gewählten Fakten streng in der vom Kind/Eltern gewählten Rechenart abfragen
   const tasks: QueuedTaskV3[] = selectedFacts.map((fact) => ({
     fact,
-    variant: selectTaskVariant(fact, operation),
+    variant: guided ? selectGuidedTaskVariant(fact) : selectTaskVariant(fact, operation),
   }));
 
   return smartShuffleV3(tasks);
@@ -582,13 +598,14 @@ export function buildDailySessionQueueV3(
 
 /**
  * Erstellt eine gezielte Übungsrunde für eine bestimmte Reihe (z. B. 7er-Reihe oder Rechnen mit 7).
- * Beinhaltet alle 10 Kern-Aufgaben dieser Reihe, priorisiert fällige/ungemeisterte und mischt sie.
+ * Beinhaltet die freigeschalteten Aufgaben dieser Reihe, priorisiert fällige/ungemeisterte und mischt sie.
  */
 export function buildRowSessionQueueV3(
   facts: FactFamily[],
   targetNumber: number,
   sessionSize = 10,
-  operation: PracticeOperation = 'base'
+  operation: PracticeOperation = 'base',
+  guided = false
 ): QueuedTaskV3[] {
   // Bevorzuge primär a === targetNumber (z. B. 7 × 1 .. 7 × 10), ergänze mit Tauschaufgaben (b === targetNumber)
   const primaryFacts = facts.filter((f) => f.a === targetNumber);
@@ -601,7 +618,9 @@ export function buildRowSessionQueueV3(
   const due = pool.filter(
     (f) => f.totalAttempts > 0 && (f.dueDate <= Date.now() || f.repetitions === 0)
   );
-  const unlearned = pool.filter((f) => isOperationUnmasteredV3(f, operation));
+  const unlearned = pool.filter((f) =>
+    guided ? isGuidedFactUnmasteredV3(f) : isOperationUnmasteredV3(f, operation)
+  );
   const mastered = pool.filter((f) => f.repetitions > 0);
 
   const selectedFacts: FactFamily[] = [];
@@ -609,7 +628,7 @@ export function buildRowSessionQueueV3(
   // 1. Fällige Wiederholungen
   selectedFacts.push(...due.slice(0, sessionSize));
 
-  // 2. Für diese Rechenart noch ungemeisterte Aufgaben dieser Reihe (gemischt)
+  // 2. Noch ungemeisterte Aufgaben dieser Reihe (gemischt)
   for (const f of [...unlearned].sort(() => Math.random() - 0.5)) {
     if (selectedFacts.length >= sessionSize) break;
     if (!selectedFacts.some((s) => s.id === f.id)) {
@@ -635,7 +654,7 @@ export function buildRowSessionQueueV3(
 
   const tasks: QueuedTaskV3[] = selectedFacts.slice(0, sessionSize).map((fact) => ({
     fact,
-    variant: selectTaskVariant(fact, operation),
+    variant: guided ? selectGuidedTaskVariant(fact) : selectTaskVariant(fact, operation),
   }));
 
   return smartShuffleV3(tasks);
@@ -673,7 +692,8 @@ export function getWeakSpotFactsV3(facts: FactFamily[]): FactFamily[] {
 export function buildWeakSpotsSessionQueueV3(
   facts: FactFamily[],
   sessionSize = 10,
-  operation: PracticeOperation = 'base'
+  operation: PracticeOperation = 'base',
+  guided = false
 ): QueuedTaskV3[] {
   const weakSpots = getWeakSpotFactsV3(facts);
   if (weakSpots.length === 0) return [];
@@ -697,7 +717,7 @@ export function buildWeakSpotsSessionQueueV3(
 
   const tasks: QueuedTaskV3[] = selectedFacts.map((fact) => ({
     fact,
-    variant: selectTaskVariant(fact, operation),
+    variant: guided ? selectGuidedTaskVariant(fact) : selectTaskVariant(fact, operation),
   }));
 
   return smartShuffleV3(tasks);
@@ -705,18 +725,19 @@ export function buildWeakSpotsSessionQueueV3(
 
 /**
  * Erstellt eine schnelle Aufgaben-Queue für die 60-Sekunden-Blitz-Challenge:
- * - Respektiert den gewählten Welten-Scope (`1 | 2 | 3 | 'all'`) und die Rechenart (`PracticeOperation`)
+ * - Respektiert den Lernpfad (Geführt vs. Frei) und die Rechenart (`PracticeOperation`)
  * - Zieht primär bereits geübte Fakten im Scope (oder alle im Scope, falls < 10)
  */
 export function buildBlitzChallengeQueueV3(
   facts: FactFamily[],
   count = 60,
-  freeWorldChoice = false,
+  freeMode = false,
   operation: PracticeOperation = 'base',
-  worldScope?: PracticeWorldScope
+  stageScope: PracticeWorldScope = 'all'
 ): QueuedTaskV3[] {
   const mode = facts[0]?.mode ?? 'mult';
-  const { scopedFacts } = getScopedFactsV3(facts, mode, freeWorldChoice, worldScope);
+  const guided = !freeMode;
+  const { scopedFacts } = getScopedFactsV3(facts, mode, freeMode, stageScope);
 
   let pool = scopedFacts.filter((f) => f.repetitions >= 1);
   if (pool.length < 10) {
@@ -729,7 +750,7 @@ export function buildBlitzChallengeQueueV3(
     for (const fact of shuffled) {
       result.push({
         fact,
-        variant: selectTaskVariant(fact, operation),
+        variant: guided ? selectGuidedTaskVariant(fact) : selectTaskVariant(fact, operation),
       });
       if (result.length >= count) break;
     }

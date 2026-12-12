@@ -1,14 +1,7 @@
 <script lang="ts">
   import { playKeyTap, playSuccessSound } from '../lib/audio';
-  import {
-    formatWorldScopeSummary,
-    normalizeWorldScope,
-    type WorldChapterV3,
-  } from '../lib/chapters';
-  import {
-    formatPracticeOperationsLabel,
-    normalizePracticeOperations,
-  } from '../lib/generator';
+  import type { WorldChapterV3 } from '../lib/chapters';
+  import { normalizePracticeOperations } from '../lib/generator';
   import { ALL_STICKERS } from '../lib/stickers';
   import {
     countDueFactsV3,
@@ -22,11 +15,8 @@
     GameMode,
     OperationKind,
     PracticeOperation,
-    PracticeStyle,
-    PracticeWorldScope,
     UserProfileV3,
     UserStatsV3,
-    WorldNumber,
   } from '../lib/types';
   import ParentalGateModal from './ParentalGateModal.svelte';
   import Heatmap from './Heatmap.svelte';
@@ -43,15 +33,9 @@
     timeFeedbackEnabled?: boolean;
     highlightStars?: boolean;
     practiceOperation?: PracticeOperation;
-    practiceStyle?: PracticeStyle;
-    effectiveWorldScope?: PracticeWorldScope;
-    unlockedWorldCount?: number;
     onAcknowledgeStars?: () => void;
-    onSwitchGameMode: (mode: GameMode) => void;
     onSelectOperation?: (op: PracticeOperation) => void;
-    onSelectPracticeStyle?: (style: PracticeStyle) => void;
-    onSelectWorldScope?: (scope: PracticeWorldScope) => void;
-    onAcknowledgeWorldUnlock?: (worldNum: number) => void;
+    onToggleFreeMode?: (freeMode: boolean) => void;
     onSelectProfile: (id: string) => void;
     onToggleSound: () => void;
     onToggleTimeFeedback?: () => void;
@@ -83,15 +67,9 @@
     timeFeedbackEnabled = true,
     highlightStars = false,
     practiceOperation = 'base',
-    practiceStyle = 'direct',
-    effectiveWorldScope = 1,
-    unlockedWorldCount = 1,
     onAcknowledgeStars,
-    onSwitchGameMode,
     onSelectOperation,
-    onSelectPracticeStyle,
-    onSelectWorldScope,
-    onAcknowledgeWorldUnlock,
+    onToggleFreeMode,
     onSelectProfile,
     onToggleSound,
     onToggleTimeFeedback,
@@ -118,161 +96,42 @@
   let shouldPulseStars = $derived(highlightStars && canAffordNewSticker);
 
   let isProgressPaused = $derived(activeProfile.trackProgress === false);
+  let isFreeMode = $derived(activeProfile.freeWorldChoice ?? false);
 
   let showUserDropdown = $state(false);
   let showParentalGate = $state(false);
   let showStickerModal = $state(false);
   let showNoWeakSpotsModal = $state(false);
-  let lockedWorldNotice = $state<number | null>(null);
 
-  let activeWorlds = $derived(
-    normalizeWorldScope(
-      effectiveWorldScope,
-      unlockedWorldCount,
-      activeProfile.freeWorldChoice ?? false
-    )
-  );
-
-  let showUnlockBanner = $derived(
-    !(activeProfile.freeWorldChoice ?? false) &&
-      unlockedWorldCount > 1 &&
-      (stats.acknowledgedUnlockedWorld ?? 1) < unlockedWorldCount &&
-      !activeWorlds.includes(unlockedWorldCount as WorldNumber)
-  );
-
+  // Didaktische Reihenfolge im Freien Modus: Lücken zwingend vor Geteilt/Minus
   let operationOptions = $derived<
     { id: OperationKind; icon: string; label: string }[]
   >(
     gameMode === 'mult'
       ? [
           { id: 'base', icon: '·', label: 'Mal' },
-          { id: 'inverse', icon: '➗', label: 'Geteilt' },
           { id: 'gap', icon: '🧩', label: 'Lücken' },
+          { id: 'inverse', icon: '➗', label: 'Geteilt' },
         ]
       : [
           { id: 'base', icon: '➕', label: 'Plus' },
-          { id: 'inverse', icon: '➖', label: 'Minus' },
           { id: 'gap', icon: '🧩', label: 'Lücken' },
+          { id: 'inverse', icon: '➖', label: 'Minus' },
         ]
   );
 
   let activeOps = $derived(normalizePracticeOperations(practiceOperation));
+  let isAllMixSelected = $derived(activeOps.length === 3);
 
-  function toggleOperation(kind: OperationKind) {
+  function selectSingleOperation(kind: OperationKind) {
     playKeyTap(soundEnabled);
-    if (activeOps.includes(kind)) {
-      if (activeOps.length <= 1) return; // Mindestens eine Rechenart bleibt immer aktiv
-      onSelectOperation?.(activeOps.filter((k) => k !== kind));
-    } else {
-      const order: OperationKind[] = ['base', 'inverse', 'gap'];
-      onSelectOperation?.(order.filter((k) => k === kind || activeOps.includes(k)));
-    }
+    onSelectOperation?.([kind]);
   }
 
-  function toggleWorld(w: WorldNumber) {
+  function selectAllMixOperations() {
     playKeyTap(soundEnabled);
-    if (w > unlockedWorldCount) {
-      lockedWorldNotice = lockedWorldNotice === w ? null : w;
-      return;
-    }
-    lockedWorldNotice = null;
-    if (activeWorlds.includes(w)) {
-      if (activeWorlds.length <= 1) return; // Mindestens eine Welt bleibt immer aktiv
-      onSelectWorldScope?.(activeWorlds.filter((x) => x !== w));
-    } else {
-      const order: WorldNumber[] = gameMode === 'mult' ? [1, 2, 3] : [1, 2];
-      onSelectWorldScope?.(order.filter((x) => x === w || activeWorlds.includes(x)));
-    }
+    onSelectOperation?.(['base', 'gap', 'inverse']);
   }
-
-  let availableWorlds = $derived<WorldNumber[]>(
-    gameMode === 'mult' ? [1, 2, 3] : [1, 2]
-  );
-
-  let activeWorldSummary = $derived(
-    formatWorldScopeSummary(activeWorlds, gameMode)
-  );
-
-  let activeWorldShortLabel = $derived(
-    activeWorlds.length >= availableWorlds.length
-      ? 'allen Welten'
-      : activeWorlds.length === 2
-      ? `Welt ${activeWorlds[0]} & ${activeWorlds[1]}`
-      : `Welt ${activeWorlds[0]}`
-  );
-
-  let isPreviewLockedWorld = $derived(
-    lockedWorldNotice !== null && lockedWorldNotice > unlockedWorldCount
-  );
-
-  let displayedWorldScope = $derived<PracticeWorldScope>(
-    isPreviewLockedWorld ? (lockedWorldNotice as WorldNumber) : activeWorlds
-  );
-
-  let worldInfo = $derived.by(() => {
-    const worldsToDescribe: WorldNumber[] = isPreviewLockedWorld
-      ? [lockedWorldNotice as WorldNumber]
-      : activeWorlds;
-
-    if (worldsToDescribe.length === 1) {
-      const w = worldsToDescribe[0];
-      if (w === 1) {
-        return {
-          icon: '🥉',
-          title: gameMode === 'mult' ? 'Welt 1 (Kernreihen)' : 'Welt 1 (Kernaufgaben)',
-          desc:
-            gameMode === 'mult'
-              ? 'Reihen 1, 2, 5 und 10 bilden das solide Kreuz-Skelett der 100er-Tafel.'
-              : 'Alle Aufgaben bis 10 sowie 10er, 5er und Verdoppeln (76 Aufgaben).',
-        };
-      }
-      if (w === 2) {
-        return {
-          icon: '🥈',
-          title:
-            gameMode === 'mult'
-              ? 'Welt 2 (Forscherreihen)'
-              : 'Welt 2 (Weitere Aufgaben)',
-          desc:
-            gameMode === 'mult'
-              ? 'Reihen 3 & 4 nutzen geschicktes Verdoppeln und Nachbar-Beziehungen zur Basis.'
-              : 'Alle übrigen Plus- und Minusaufgaben bis 20 (24 Aufgaben).',
-        };
-      }
-      return {
-        icon: '🥇',
-        title: 'Welt 3 (Königsaufgaben)',
-        desc: 'Die 16 anspruchsvollsten Königsaufgaben der Reihen 6, 7, 8 und 9 (z. B. 7 · 8 = 56).',
-      };
-    }
-
-    if (worldsToDescribe.length === 2 && gameMode === 'mult') {
-      return {
-        icon: '🌟',
-        title: `Welt ${worldsToDescribe[0]} & ${worldsToDescribe[1]}`,
-        desc: `Gemischtes Training aus den Reihen von Welt ${worldsToDescribe[0]} und Welt ${worldsToDescribe[1]}.`,
-      };
-    }
-
-    return {
-      icon: '🌟',
-      title: 'Alle Welten',
-      desc:
-        gameMode === 'mult'
-          ? 'Gemischtes Training über alle Reihen der 100er-Tafel.'
-          : 'Gemischtes Training über das gesamte Zahlen-Held-Spektrum.',
-    };
-  });
-
-  let activeOperationSummary = $derived(
-    formatPracticeOperationsLabel(practiceOperation, gameMode, false)
-  );
-
-  let supportsDeriveMode = $derived(
-    gameMode === 'mult' && !isPreviewLockedWorld && activeWorlds.some((w) => w >= 2)
-  );
-  let isDeriveActive = $derived(supportsDeriveMode && practiceStyle === 'derive');
-  let dailyTaskCount = $derived(isDeriveActive ? Math.min(5, stats.sessionSize) : stats.sessionSize);
 
   function handleWeakSpotsClick() {
     if (weakSpotCount > 0) {
@@ -284,7 +143,7 @@
   }
 </script>
 
-<div class="w-full max-w-lg sm:max-w-2xl md:max-w-4xl lg:max-w-5xl mx-auto space-y-3.5 pb-8 text-[#0f1115] dark:text-white">
+<div class="app-container-wide space-y-3.5 pb-8 text-[#0f1115] dark:text-white">
   <!-- 1. KOPFZEILE MIT PROFIL, STERNEN & EINSTELLUNGEN -->
   <header class="flex items-center justify-between px-1 pt-1 relative">
     <!-- Profil-Button -->
@@ -440,214 +299,98 @@
   </header>
 
 
-  <!-- 2. OPT-IN FEIER-BANNER BEI NEUER FREIGESCHALTETER WELT -->
-  {#if showUnlockBanner}
-    <section
-      class="bg-emerald-50 dark:bg-emerald-950/50 rounded-[22px] p-4 border border-emerald-300/80 dark:border-emerald-700/70 space-y-2.5 animate-fade-in"
-      aria-label="Neue Welt freigeschaltet"
+  <!-- 2. HERO: MODUS-UMSCHALTER & START -->
+  <section class="bg-white dark:bg-[#1c1c1e] rounded-[22px] p-5 border border-black/[0.07] dark:border-white/[0.07]" aria-label="Tagesmission">
+    <!-- Umschalter: Geführter Modus (Standard) vs. Freier Modus -->
+    <div
+      class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#f6f7f9] dark:bg-white/[0.06] border border-black/[0.05] dark:border-white/[0.07]"
+      role="group"
+      aria-label="Lernmodus wählen"
     >
-      <div class="flex items-start gap-2.5">
-        <span class="text-2xl shrink-0">🎉</span>
-        <div>
-          <h3 class="text-sm font-black text-emerald-950 dark:text-emerald-100 m-0">
-            Geschafft! Welt {unlockedWorldCount} ist freigeschaltet!
-          </h3>
-          <p class="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5 mb-0 leading-snug">
-            Du hast Welt {unlockedWorldCount - 1} super gemeistert! Möchtest du jetzt wechseln oder noch in deiner bisherigen Welt bleiben?
-          </p>
-        </div>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        {#if gameMode === 'mult'}
-          <button
-            type="button"
-            onclick={() => {
-              playKeyTap(soundEnabled);
-              lockedWorldNotice = null;
-              onSelectPracticeStyle?.('derive');
-              onSelectWorldScope?.(unlockedWorldCount as 2 | 3);
-              onAcknowledgeWorldUnlock?.(unlockedWorldCount);
-            }}
-            class="flex-1 min-w-[170px] py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black border-none cursor-pointer shadow-xs transition active:scale-[0.98]"
-          >
-            👑 Welt {unlockedWorldCount} zuerst herleiten
-          </button>
-          <button
-            type="button"
-            onclick={() => {
-              playKeyTap(soundEnabled);
-              lockedWorldNotice = null;
-              onSelectPracticeStyle?.('direct');
-              onSelectWorldScope?.(unlockedWorldCount as 2 | 3);
-              onAcknowledgeWorldUnlock?.(unlockedWorldCount);
-            }}
-            class="py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-800 hover:bg-white dark:hover:bg-slate-700 text-emerald-900 dark:text-emerald-200 text-xs font-extrabold border border-emerald-300/70 dark:border-emerald-700 cursor-pointer transition"
-          >
-            ⚡ Direkt starten
-          </button>
-        {:else}
-          <button
-            type="button"
-            onclick={() => {
-              playKeyTap(soundEnabled);
-              lockedWorldNotice = null;
-              onSelectWorldScope?.(unlockedWorldCount as 2 | 3);
-              onAcknowledgeWorldUnlock?.(unlockedWorldCount);
-            }}
-            class="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black border-none cursor-pointer shadow-xs transition active:scale-[0.98]"
-          >
-            🚀 Zu Welt {unlockedWorldCount} wechseln
-          </button>
-        {/if}
-        <button
-          type="button"
-          onclick={() => {
-            playKeyTap(soundEnabled);
-            onAcknowledgeWorldUnlock?.(unlockedWorldCount);
-          }}
-          class="py-2 px-3 rounded-xl bg-white/80 dark:bg-slate-800 hover:bg-white dark:hover:bg-slate-700 text-emerald-900 dark:text-emerald-200 text-xs font-extrabold border border-emerald-300/70 dark:border-emerald-700 cursor-pointer transition"
-        >
-          Hier bleiben
-        </button>
-      </div>
-    </section>
-  {/if}
+      <button
+        type="button"
+        onclick={() => {
+          playKeyTap(soundEnabled);
+          onToggleFreeMode?.(false);
+        }}
+        aria-pressed={!isFreeMode}
+        class="py-2 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer border-none flex items-center justify-center gap-1.5 {
+          !isFreeMode
+            ? 'bg-[#0a6cff] dark:bg-[#4c9aff] text-white dark:text-[#00112b] shadow-2xs'
+            : 'bg-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white'
+        }"
+      >
+        <span>🔒</span>
+        <span>Geführter Modus</span>
+      </button>
+      <button
+        type="button"
+        onclick={() => {
+          playKeyTap(soundEnabled);
+          onToggleFreeMode?.(true);
+        }}
+        aria-pressed={isFreeMode}
+        class="py-2 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer border-none flex items-center justify-center gap-1.5 {
+          isFreeMode
+            ? 'bg-[#0a6cff] dark:bg-[#4c9aff] text-white dark:text-[#00112b] shadow-2xs'
+            : 'bg-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white'
+        }"
+      >
+        <span>🔓</span>
+        <span>Freier Modus</span>
+      </button>
+    </div>
 
-  <!-- 3. HERO: TAGES-MISSION -->
-  <section class="bg-white dark:bg-[#1c1c1e] rounded-[22px] p-5 border border-black/[0.07] dark:border-white/[0.07]" aria-label="Tages-Mission">
-    <p class="text-[13px] text-[#6b7280] dark:text-[#98989f] font-semibold m-0">
-      {activeWorldSummary} · {isDeriveActive ? 'Erst herleiten (ohne Tempo)' : activeOperationSummary}
-    </p>
-
-    <!-- 1. Rechenart-Auswahl (3 frei kombinierbare Toggle-Tiles) -->
-    <div class="mt-3.5 space-y-2">
-      <div class="grid grid-cols-3 gap-2 transition-opacity {isDeriveActive ? 'opacity-45 pointer-events-none' : ''}" role="group" aria-label="Rechenarten kombinieren">
+    {#if isFreeMode}
+      <!-- Aufgabenarten nur im Freien Modus (Lücken zwingend vor Geteilt/Minus + Alle / Mix) -->
+      <div class="mt-3 grid grid-cols-4 gap-1.5 animate-fade-in" role="group" aria-label="Aufgabenart wählen">
         {#each operationOptions as opt (opt.id)}
-          {@const isSelectedOp = activeOps.includes(opt.id)}
+          {@const isSelectedOp = !isAllMixSelected && activeOps.includes(opt.id)}
           <button
             type="button"
-            onclick={() => toggleOperation(opt.id)}
+            onclick={() => selectSingleOperation(opt.id)}
             aria-pressed={isSelectedOp}
-            class="relative py-2 px-2 rounded-2xl border flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 {
+            class="py-2 px-1.5 rounded-2xl border flex items-center justify-center gap-1 transition cursor-pointer active:scale-95 {
               isSelectedOp
                 ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff] shadow-2xs'
-                : 'bg-[#f6f7f9] dark:bg-white/[0.06] border-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white opacity-75 hover:opacity-100'
+                : 'bg-[#f6f7f9] dark:bg-white/[0.06] border-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white opacity-80 hover:opacity-100'
             }"
           >
             {#if gameMode === 'mult' && opt.id === 'base'}
-              <svg class="w-4 h-4 shrink-0 text-[#7c3aed] dark:text-[#a78bfa]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <svg class="w-3.5 h-3.5 shrink-0 text-[#7c3aed] dark:text-[#a78bfa]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <circle cx="12" cy="12" r="4.2" />
               </svg>
             {:else if gameMode === 'mult' && opt.id === 'inverse'}
-              <svg class="w-4 h-4 shrink-0 text-[#7c3aed] dark:text-[#a78bfa]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <svg class="w-3.5 h-3.5 shrink-0 text-[#7c3aed] dark:text-[#a78bfa]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <circle cx="12" cy="6" r="2.3" />
                 <rect x="4" y="10.6" width="16" height="2.8" rx="1.4" />
                 <circle cx="12" cy="18" r="2.3" />
               </svg>
             {:else}
-              <span class="text-sm sm:text-base font-black leading-none">{opt.icon}</span>
+              <span class="text-xs sm:text-sm font-black leading-none">{opt.icon}</span>
             {/if}
-            <span class="text-xs font-extrabold leading-tight truncate">
+            <span class="text-[11px] sm:text-xs font-extrabold leading-tight truncate">
               {opt.label}
             </span>
-            {#if isSelectedOp}
-              <span class="text-[10px] font-black leading-none ml-0.5" aria-hidden="true">✓</span>
-            {/if}
           </button>
         {/each}
-      </div>
 
-      <!-- 2. Welten-Auswahl (frei kombinierbare Toggle-Buttons, analog zu den Rechenarten) -->
-      <div class="grid {gameMode === 'mult' ? 'grid-cols-3' : 'grid-cols-2'} gap-2" role="group" aria-label="Rechenwelten kombinieren">
-        {#each availableWorlds as w (w)}
-          {@const isLocked = w > unlockedWorldCount}
-          {@const isPreviewWorld = isLocked && lockedWorldNotice === w}
-          {@const isSelectedWorld = !isPreviewLockedWorld && activeWorlds.includes(w)}
-          <button
-            type="button"
-            onclick={() => toggleWorld(w)}
-            aria-pressed={isSelectedWorld || isPreviewWorld}
-            class="py-1.5 px-2 rounded-2xl border text-[11px] font-extrabold transition cursor-pointer flex items-center justify-center gap-1 active:scale-95 {
-              isSelectedWorld
-                ? 'bg-[#0a6cff] dark:bg-[#4c9aff] text-white dark:text-[#00112b] border-transparent'
-                : isPreviewWorld
-                ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 text-[#0a6cff] dark:text-[#4c9aff] border-[#0a6cff] dark:border-[#4c9aff]'
-                : isLocked
-                ? 'bg-[#f6f7f9] dark:bg-white/[0.04] text-[#9aa1ad] dark:text-[#6c6c74] border-transparent hover:text-[#4b5563] dark:hover:text-slate-300'
-                : 'bg-[#f6f7f9] dark:bg-white/[0.07] text-[#4b5563] dark:text-[#98989f] border-transparent hover:text-[#0f1115] dark:hover:text-white opacity-75 hover:opacity-100'
-            }"
-          >
-            <span>Welt {w}</span>
-            {#if isLocked}
-              <span class="text-[9.5px]">🔒</span>
-            {:else if isSelectedWorld}
-              <span class="text-[10px] font-black leading-none" aria-hidden="true">✓</span>
-            {/if}
-          </button>
-        {/each}
-      </div>
-
-      {#if isPreviewLockedWorld}
-        <div class="text-[11px] font-semibold text-[#4b5563] dark:text-slate-300 bg-[#f6f7f9] dark:bg-white/[0.06] px-3 py-2 rounded-2xl animate-fade-in">
-          🔒 <strong>Vorschau:</strong> Welt {lockedWorldNotice} schaltet sich frei, sobald 80 % von Welt {(lockedWorldNotice ?? 2) - 1} hellgrün sind (oder über Optionen → Alle freigeschaltet).
-        </div>
-      {/if}
-
-      {#if supportsDeriveMode}
-        <!-- Kontext-Umschalter für Welt 2 & 3: Erst herleiten (ohne Tempo) vs. Direkt rechnen -->
-        <div
-          class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#f6f7f9] dark:bg-white/[0.06] border border-black/[0.05] dark:border-white/[0.07] animate-fade-in"
-          role="group"
-          aria-label="Lernweg für Welt 2 und 3 wählen"
+        <button
+          type="button"
+          onclick={selectAllMixOperations}
+          aria-pressed={isAllMixSelected}
+          class="py-2 px-1.5 rounded-2xl border flex items-center justify-center gap-1 transition cursor-pointer active:scale-95 {
+            isAllMixSelected
+              ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff] shadow-2xs'
+              : 'bg-[#f6f7f9] dark:bg-white/[0.06] border-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white opacity-80 hover:opacity-100'
+          }"
         >
-          <button
-            type="button"
-            onclick={() => {
-              playKeyTap(soundEnabled);
-              onSelectPracticeStyle?.('derive');
-            }}
-            aria-pressed={practiceStyle === 'derive'}
-            class="py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold transition cursor-pointer border-none flex items-center justify-center gap-1.5 {
-              practiceStyle === 'derive'
-                ? 'bg-amber-400 text-amber-950 shadow-2xs'
-                : 'bg-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white'
-            }"
-          >
-            <span>👑</span>
-            <span>Erst herleiten</span>
-          </button>
-          <button
-            type="button"
-            onclick={() => {
-              playKeyTap(soundEnabled);
-              onSelectPracticeStyle?.('direct');
-            }}
-            aria-pressed={practiceStyle === 'direct'}
-            class="py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold transition cursor-pointer border-none flex items-center justify-center gap-1.5 {
-              practiceStyle === 'direct'
-                ? 'bg-[#0a6cff] dark:bg-[#4c9aff] text-white dark:text-[#00112b] shadow-2xs'
-                : 'bg-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white'
-            }"
-          >
-            <span>⚡</span>
-            <span>Direkt rechnen</span>
-          </button>
-        </div>
-      {/if}
-
-      <!-- Didaktische Beschreibung der ausgewählten (oder vorgewählten) Welt(en) -->
-      {#if isDeriveActive}
-        <div class="text-[11px] leading-relaxed text-amber-950 dark:text-amber-200 bg-amber-50/80 dark:bg-amber-950/30 p-2.5 rounded-2xl border border-amber-300/60 dark:border-amber-700/50 flex items-center gap-2 animate-fade-in">
-          <span class="text-base shrink-0">👑</span>
-          <span><strong>Kernaufgaben-Herleitung:</strong> Zerlege Aufgaben aus Welt 2 &amp; 3 zuerst in bekannte Kernaufgaben (1, 2, 5, 10) – ganz ohne Zeitdruck.</span>
-        </div>
-      {:else}
-        <div class="text-[11px] leading-relaxed text-[#4b5563] dark:text-slate-300 bg-[#f6f7f9] dark:bg-white/[0.05] p-2.5 rounded-2xl border border-black/[0.05] dark:border-white/[0.07] flex items-center gap-2 animate-fade-in">
-          <span class="text-base shrink-0">{worldInfo.icon}</span>
-          <span><strong>{worldInfo.title}:</strong> {worldInfo.desc}</span>
-        </div>
-      {/if}
-    </div>
+          <span class="text-[11px] sm:text-xs font-extrabold leading-tight truncate">
+            Alle / Mix
+          </span>
+        </button>
+      </div>
+    {/if}
 
     <button
       type="button"
@@ -656,9 +399,7 @@
     >
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>
       <span>
-        {#if isPreviewLockedWorld}
-          Mit {activeWorldShortLabel} starten
-        {:else if hasPracticedToday && dueCount === 0}
+        {#if hasPracticedToday && dueCount === 0}
           Nochmal üben
         {:else}
           Tagesmission
@@ -667,13 +408,12 @@
     </button>
   </section>
 
-  <!-- 4. RECHENTAFEL UND LERNFORTSCHRITT (bei pausiertem Fortschritt neutral grau) -->
+  <!-- 3. RECHENTAFEL UND LERNFORTSCHRITT (bei pausiertem Fortschritt neutral grau) -->
   <Heatmap
     {gameMode}
     {facts}
     {practiceOperation}
-    practiceWorldScope={displayedWorldScope}
-    freeWorldChoice={activeProfile.freeWorldChoice ?? false}
+    freeWorldChoice={isFreeMode}
     hideProgress={isProgressPaused}
     onPracticeFact={onPracticeFact}
     onDeriveFact={onDeriveFact}

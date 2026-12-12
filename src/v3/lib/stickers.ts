@@ -11,7 +11,7 @@ export type StickerCategory = 'animals' | 'space' | 'magic' | 'champions';
 
 export const STICKER_CATEGORIES: { id: StickerCategory; label: string; icon: string }[] = [
   { id: 'animals', label: 'Tiere', icon: '🐾' },
-  { id: 'space', label: 'Weltraum', icon: '🚀' },
+  { id: 'space', label: 'Galaxie', icon: '🚀' },
   { id: 'magic', label: 'Magie', icon: '🦄' },
   { id: 'champions', label: 'Champions', icon: '🏆' },
 ];
@@ -67,7 +67,7 @@ export const ALL_STICKERS: StickerItem[] = [
     description: 'Bleibt auch bei schwierigen Aufgaben immer ruhig und gelassen.',
   },
 
-  // --- 🚀 WELTRAUM & GALAXIE (45 – 80 ⭐) ---
+  // --- 🚀 GALAXIE & RAUMFAHRT (45 – 80 ⭐) ---
   {
     id: 'space_stern',
     name: 'Glitzer-Stern',

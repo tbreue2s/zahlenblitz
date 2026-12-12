@@ -7,6 +7,7 @@ import {
   generateMultFacts,
   generatePlusMinusFacts,
   normalizePracticeOperations,
+  selectGuidedTaskVariant,
   selectTaskVariant,
 } from '../src/v3/lib/generator';
 import {
@@ -51,29 +52,29 @@ for (const [a, b, c] of missingSample) {
 }
 console.log('✓ Test 1 bestanden: 100 Fakten pro Modus & alle 24 ehemals fehlenden Aufgaben vorhanden.');
 
-// --- TEST 2: Lückenlose Zuordnung zu den 2 Welten (Zahlen-Held) ---
+// --- TEST 2: Lückenlose Zuordnung zu den 2 Bereichen (Zahlen-Held) ---
 const pmChapters = getWorldChaptersV3(pmFacts, 'plusminus');
-assert.strictEqual(pmChapters.length, 2, 'Zahlen-Held muss genau 2 Welten haben');
+assert.strictEqual(pmChapters.length, 2, 'Zahlen-Held muss genau 2 Bereiche haben');
 
 const ch1Facts = pmChapters[0].facts;
 const ch2Facts = pmChapters[1].facts;
 
-// Welt 1: Alle bis 10 + 10er + 5er + Verdopplung (76 Fakten)
-assert.strictEqual(ch1Facts.length, 76, 'Welt 1 muss exakt 76 Fakten enthalten');
-assert.ok(ch1Facts.some(f => f.a === 3 && f.b === 4), '3+4=7 muss in Welt 1 enthalten sein');
-assert.ok(ch1Facts.some(f => f.a === 3 && f.b === 7), '3+7=10 muss in Welt 1 enthalten sein');
-assert.ok(ch1Facts.some(f => f.a === 10 && f.b === 8), '10+8=18 muss in Welt 1 enthalten sein');
-assert.ok(ch1Facts.some(f => f.a === 5 && f.b === 8), '5+8=13 muss in Welt 1 enthalten sein');
-assert.ok(ch1Facts.some(f => f.a === 7 && f.b === 7), '7+7=14 muss in Welt 1 enthalten sein');
+// Bereich 1: Alle bis 10 + 10er + 5er + Verdopplung (76 Fakten)
+assert.strictEqual(ch1Facts.length, 76, 'Bereich 1 muss exakt 76 Fakten enthalten');
+assert.ok(ch1Facts.some(f => f.a === 3 && f.b === 4), '3+4=7 muss in Bereich 1 enthalten sein');
+assert.ok(ch1Facts.some(f => f.a === 3 && f.b === 7), '3+7=10 muss in Bereich 1 enthalten sein');
+assert.ok(ch1Facts.some(f => f.a === 10 && f.b === 8), '10+8=18 muss in Bereich 1 enthalten sein');
+assert.ok(ch1Facts.some(f => f.a === 5 && f.b === 8), '5+8=13 muss in Bereich 1 enthalten sein');
+assert.ok(ch1Facts.some(f => f.a === 7 && f.b === 7), '7+7=14 muss in Bereich 1 enthalten sein');
 
-// Welt 2: Rest (24 Fakten)
-assert.strictEqual(ch2Facts.length, 24, 'Welt 2 muss exakt 24 Fakten enthalten');
+// Bereich 2: Rest (24 Fakten)
+assert.strictEqual(ch2Facts.length, 24, 'Bereich 2 muss exakt 24 Fakten enthalten');
 
 // Gesamt-Check: 76 + 24 = 100!
 assert.strictEqual(ch1Facts.length + ch2Facts.length, 100, 'Alle 100 Fakten müssen abgedeckt sein');
-console.log('✓ Test 2 bestanden: Alle 100 Fakten lückenlos in den 2 Zahlen-Held-Welten.');
+console.log('✓ Test 2 bestanden: Alle 100 Fakten lückenlos in den 2 Zahlen-Held-Bereichen.');
 
-// --- TEST 3: Explizite Rechenart-Auswahl & Kindgerechte Lückenaufgaben ---
+// --- TEST 3: Explizite Rechenart-Auswahl (Freier Modus) & Automatische Progression (Geführter Modus) ---
 const masteredPmFact: FactFamily = {
   ...pmFacts[0],
   repetitions: 10,
@@ -83,7 +84,7 @@ for (let i = 0; i < 100; i++) {
   assert.strictEqual(
     selectTaskVariant(masteredPmFact),
     'add',
-    'Default selectTaskVariant muss immer add liefern (kein automatisches Eskalieren!)'
+    'Default selectTaskVariant muss immer add liefern'
   );
   assert.strictEqual(
     selectTaskVariant(masteredPmFact, 'base'),
@@ -96,24 +97,23 @@ for (let i = 0; i < 100; i++) {
     'Bei operation=inverse muss auch bei repetitions=0 direkt sub kommen'
   );
   const gapPm = selectTaskVariant(masteredPmFact, 'gap');
-  assert.strictEqual(
-    gapPm,
-    'gap_add_b',
-    `Bei operation=gap darf NUR gap_add_b kommen (keine Minus-Lücken!), erhalten: ${gapPm}`
+  assert.ok(
+    gapPm === 'gap_add_b' || gapPm === 'gap_add_a',
+    `Bei operation=gap darf NUR gap_add_b oder gap_add_a kommen (keine Minus-Lücken!), erhalten: ${gapPm}`
   );
-  const task = formatEquationPartsV3(masteredPmFact, gapPm);
-  assert.ok(!task.prompt.startsWith('?'), `Prompt darf nicht mit ? beginnen: ${task.prompt}`);
 }
 
 let sawMixAdd = false;
+let sawMixGapPm = false;
 let sawMixSub = false;
 for (let i = 0; i < 500; i++) {
   const v = selectTaskVariant(masteredPmFact, 'mix');
-  assert.ok(v === 'add' || v === 'sub', `Bei mix darf niemals eine Lückenaufgabe kommen: ${v}`);
+  assert.ok(v === 'add' || v === 'sub' || v === 'gap_add_b' || v === 'gap_add_a', `Unerwartete Variante bei mix: ${v}`);
   if (v === 'add') sawMixAdd = true;
+  if (v === 'gap_add_b' || v === 'gap_add_a') sawMixGapPm = true;
   if (v === 'sub') sawMixSub = true;
 }
-assert.ok(sawMixAdd && sawMixSub, 'Bei mix müssen add und sub vorkommen');
+assert.ok(sawMixAdd && sawMixGapPm && sawMixSub, 'Bei mix (Alle / Mix) müssen add, gap und sub vorkommen');
 
 const masteredMultFact: FactFamily = {
   ...multFacts[0],
@@ -132,27 +132,26 @@ for (let i = 0; i < 100; i++) {
     'Bei 1x1 operation=inverse muss immer div kommen'
   );
   const gapMult = selectTaskVariant(masteredMultFact, 'gap');
-  assert.strictEqual(
-    gapMult,
-    'gap_mult_b',
-    `Bei 1x1 operation=gap darf NUR gap_mult_b kommen (keine Geteilt-Lücken!), erhalten: ${gapMult}`
+  assert.ok(
+    gapMult === 'gap_mult_b' || gapMult === 'gap_mult_a',
+    `Bei 1x1 operation=gap darf NUR gap_mult_b oder gap_mult_a kommen (keine Geteilt-Lücken!), erhalten: ${gapMult}`
   );
-  const task = formatEquationPartsV3(masteredMultFact, gapMult);
-  assert.ok(!task.prompt.startsWith('?'), `Prompt darf nicht mit ? beginnen: ${task.prompt}`);
 }
 
 let sawMixMult = false;
+let sawMixGapMult = false;
 let sawMixDiv = false;
 for (let i = 0; i < 500; i++) {
   const v = selectTaskVariant(masteredMultFact, 'mix');
-  assert.ok(v === 'mult' || v === 'div', `Bei 1x1 mix darf niemals eine Lücke kommen: ${v}`);
+  assert.ok(v === 'mult' || v === 'div' || v === 'gap_mult_b' || v === 'gap_mult_a', `Unerwartete Variante bei 1x1 mix: ${v}`);
   if (v === 'mult') sawMixMult = true;
+  if (v === 'gap_mult_b' || v === 'gap_mult_a') sawMixGapMult = true;
   if (v === 'div') sawMixDiv = true;
 }
-assert.ok(sawMixMult && sawMixDiv, 'Bei 1x1 mix müssen mult und div vorkommen');
+assert.ok(sawMixMult && sawMixGapMult && sawMixDiv, 'Bei 1x1 mix müssen mult, gap und div vorkommen');
 
-// Kombinierbare Mehrfach-Auswahl (3 Toggles: base, inverse, gap)
-assert.deepStrictEqual(normalizePracticeOperations('mix'), ['base', 'inverse']);
+// Kombinierbare Mehrfach-Auswahl & Reihenfolge (Lücken zwingend vor Geteilt/Minus)
+assert.deepStrictEqual(normalizePracticeOperations('mix'), ['base', 'gap', 'inverse']);
 assert.deepStrictEqual(normalizePracticeOperations([]), ['base'], 'Leeres Array fällt sicher auf base zurück');
 assert.strictEqual(
   formatPracticeOperationsLabel(['base', 'gap'], 'plusminus'),
@@ -161,28 +160,20 @@ assert.strictEqual(
 );
 assert.strictEqual(
   formatPracticeOperationsLabel(['base', 'inverse', 'gap'], 'mult'),
-  'Mal, Geteilt & Lücken',
-  'Label für alle 3 Modi im 1x1 muss passen'
+  'Mal, Lücken & Geteilt',
+  'Label für alle 3 Modi im 1x1 muss Lücken vor Geteilt zeigen'
 );
-const sawBaseGap = new Set<string>();
-for (let i = 0; i < 300; i++) {
-  const v = selectTaskVariant(masteredPmFact, ['base', 'gap']);
-  assert.ok(v === 'add' || v === 'gap_add_b', `Plus+Lücken darf niemals sub liefern: ${v}`);
-  sawBaseGap.add(v);
-}
-assert.ok(sawBaseGap.has('add') && sawBaseGap.has('gap_add_b'), 'Plus+Lücken muss beide liefern');
 
-const sawAll3 = new Set<string>();
-for (let i = 0; i < 500; i++) {
-  const v = selectTaskVariant(masteredMultFact, ['base', 'inverse', 'gap']);
-  assert.ok(v === 'mult' || v === 'div' || v === 'gap_mult_b', `Unerwartete Variante: ${v}`);
-  sawAll3.add(v);
-}
-assert.ok(
-  sawAll3.has('mult') && sawAll3.has('div') && sawAll3.has('gap_mult_b'),
-  'Alle 3 kombinierten Modi müssen mult, div und gap_mult_b liefern'
-);
-console.log('✓ Test 3 bestanden: Explizite Rechenart-Auswahl & freie 3-Toggle-Kombination funktionieren ohne Überforderung.');
+// Geführter Modus: automatische Progression Grundaufgabe -> Lücke (rep >= 2) -> Umkehrung (rep >= 3 + Lücke gemeistert)
+const guidedFresh = { ...multFacts[0], repetitions: 0, masteredVariants: [] };
+assert.strictEqual(selectGuidedTaskVariant(guidedFresh), 'mult', 'Geführt rep=0 -> mult');
+assert.strictEqual(selectGuidedTaskVariant({ ...guidedFresh, repetitions: 1, masteredVariants: ['mult'] }), 'mult', 'Geführt rep=1 -> mult');
+const guidedRep2 = selectGuidedTaskVariant({ ...guidedFresh, repetitions: 2, masteredVariants: ['mult'] });
+assert.ok(guidedRep2 === 'gap_mult_b' || guidedRep2 === 'gap_mult_a', 'Geführt rep=2 -> Lückenaufgabe');
+const guidedRep3WithGap = selectGuidedTaskVariant({ ...guidedFresh, repetitions: 3, masteredVariants: ['mult', 'gap_mult_b'] });
+assert.strictEqual(guidedRep3WithGap, 'div', 'Geführt rep=3 & Lücke gemeistert -> div');
+
+console.log('✓ Test 3 bestanden: Freier Modus (Lücken vor Geteilt/Minus) & Geführte Progression funktionieren.');
 
 // --- TEST 4: SM-2 Engine & Differenzierte Zeitfenster (1x1: 4s vs. PlusMinus: 5s) ---
 // 1x1 Meister (mult)
@@ -228,7 +219,7 @@ assert.ok(revResult.feedbackTitle.includes('Zahlendreher'), 'Feedback-Titel muss
 
 console.log('✓ Test 4 bestanden: SM-2 Engine bewertet fair, differenziert Zeitfenster nach Klassenstufe und fängt Zahlendreher ab.');
 
-// --- TEST 5: Didaktischer Welten-Schutz (Curriculum Progression Guard) ---
+// --- TEST 5: Didaktischer Stufen-Schutz & Progression im Geführten Modus ---
 import {
   buildDailySessionQueueV3,
   buildRowSessionQueueV3,
@@ -237,11 +228,12 @@ import {
   buildBlitzChallengeQueueV3,
 } from '../src/v3/lib/storage';
 
-// Frischer Fakten-Satz: Keine Welt freigespielt (nur Welt 1 aktiv)
+// Frischer Fakten-Satz: Nur Bereich 1 aktiv
 const freshMultFacts = generateMultFacts();
 const { accessibleFacts: freshAccessible, unlockedWorldCount: freshCount } =
   getAccessibleFactsPoolV3(freshMultFacts, 'mult');
-assert.strictEqual(freshCount, 1, 'Bei ungespieltem Stand darf nur Welt 1 freigeschaltet sein');
+assert.strictEqual(freshCount, 1, 'Bei ungespieltem Stand darf nur Bereich 1 freigeschaltet sein');
+assert.strictEqual(freshAccessible.length, 64, 'Bereich 1 im 1x1 enthält 64 Kernaufgaben');
 
 // Prüfe: Erste Runde an Tag 1 muss einen ausgewogenen Mix aus 2er, 5er, 10er und 1er Reihe enthalten!
 const firstQueue = buildDailySessionQueueV3(freshMultFacts, 10);
@@ -250,44 +242,37 @@ const has2InFirst = firstQueue.some((t) => t.fact.a === 2 || t.fact.b === 2);
 const has5InFirst = firstQueue.some((t) => t.fact.a === 5 || t.fact.b === 5);
 const has10InFirst = firstQueue.some((t) => t.fact.a === 10 || t.fact.b === 10);
 const has1InFirst = firstQueue.some((t) => t.fact.a === 1 || t.fact.b === 1);
-assert.ok(has2InFirst, 'In der ersten Runde Welt 1 MUSS die 2er-Reihe (Verdoppeln) vertreten sein');
-assert.ok(has5InFirst, 'In der ersten Runde Welt 1 MUSS die 5er-Reihe vertreten sein');
-assert.ok(has10InFirst || has1InFirst, 'In der ersten Runde Welt 1 MUSS auch die 10er- oder 1er-Reihe vertreten sein');
+assert.ok(has2InFirst, 'In der ersten Runde MUSS die 2er-Reihe (Verdoppeln) vertreten sein');
+assert.ok(has5InFirst, 'In der ersten Runde MUSS die 5er-Reihe vertreten sein');
+assert.ok(has10InFirst || has1InFirst, 'In der ersten Runde MUSS auch die 10er- oder 1er-Reihe vertreten sein');
 
-// Mehrfache Tages-Missionen an Tag 1 simulieren
+// Mehrfache Tagesmissionen an Tag 1 simulieren
 for (let round = 0; round < 5; round++) {
   const queue = buildDailySessionQueueV3(freshMultFacts, 10);
   assert.strictEqual(queue.length, 10, 'Queue muss 10 Aufgaben haben');
   for (const item of queue) {
-    // Prüfe: Keine Königsaufgabe (7, 8, 9) darf vorkommen!
     const isForbiddenKing =
       [7, 8, 9].includes(item.fact.a) && [7, 8, 9].includes(item.fact.b);
     assert.strictEqual(
       isForbiddenKing,
       false,
-      `Welten-Schutz verletzt: Fakt ${item.fact.a}x${item.fact.b} aus Welt 3 darf an Tag 1 nicht vorkommen!`
+      `Stufen-Schutz verletzt: Fakt ${item.fact.a}x${item.fact.b} aus Bereich 3 darf an Tag 1 nicht vorkommen!`
     );
-    // Prüfe: Geteilt-Aufgaben dürfen erst kommen, wenn alle Malaufgaben der Welt sitzen
-    assert.strictEqual(item.variant, 'mult', 'Bei unvollständiger Welt 1 darf nur die Grundaufgabe mult kommen');
+    assert.strictEqual(item.variant, 'mult', 'Bei neuen Aufgaben im Geführten Modus darf nur mult kommen');
   }
 }
 
-// Prüfe: Freie Weltenwahl schaltet für Eltern alle 3 Welten und alle 100 Fakten frei
+// Prüfe: Freier Modus schaltet alle 3 Bereiche und alle 100 Fakten frei
 const { accessibleFacts: freePool, unlockedWorldCount: freeCount } =
   getAccessibleFactsPoolV3(freshMultFacts, 'mult', true);
-assert.strictEqual(freeCount, 3, 'Bei freier Weltenwahl müssen alle 3 Welten freigeschaltet sein');
-assert.strictEqual(freePool.length, 100, 'Bei freier Weltenwahl müssen alle 100 Fakten zugänglich sein');
+assert.strictEqual(freeCount, 3, 'Im Freien Modus müssen alle 3 Bereiche freigeschaltet sein');
+assert.strictEqual(freePool.length, 100, 'Im Freien Modus müssen alle 100 Fakten zugänglich sein');
 
-// Prüfe: Bei freier Weltenwahl zieht die Tages-Mission sofort Aufgaben aus allen Welten (auch Welt 2 und 3!)
+// Prüfe: Im Freien Modus zieht die Tagesmission sofort Aufgaben aus allen Bereichen!
 const freeDailyQueue = buildDailySessionQueueV3(freshMultFacts, 10, Date.now(), true);
 assert.strictEqual(freeDailyQueue.length, 10, 'Free daily queue muss 10 Aufgaben haben');
-const worldsInFreeQueue = new Set(freeDailyQueue.map((item) => {
-  if (item.fact.a === 1 || item.fact.a === 2 || item.fact.a === 5 || item.fact.a === 10 ||
-      item.fact.b === 1 || item.fact.b === 2 || item.fact.b === 5 || item.fact.b === 10) return 1;
-  if (item.fact.a === 3 || item.fact.a === 4 || item.fact.b === 3 || item.fact.b === 4) return 2;
-  return 3;
-}));
-assert.ok(worldsInFreeQueue.has(2) || worldsInFreeQueue.has(3), 'Bei freier Weltenwahl müssen auch Welt 2 oder 3 in der Tages-Mission vorkommen');
+const stagesInFreeQueue = new Set(freeDailyQueue.map((item) => getFactWorld(item.fact)));
+assert.ok(stagesInFreeQueue.has(2) || stagesInFreeQueue.has(3), 'Im Freien Modus müssen auch höhere Bereiche vorkommen');
 
 // Prüfe: Gezieltes Reihen-Training (z. B. 7er-Reihe bei 1x1 und 5er-Reihe bei Zahlen-Held)
 const row7Queue = buildRowSessionQueueV3(freshMultFacts, 7, 10);
@@ -302,95 +287,87 @@ for (const item of row5PMQueue) {
   assert.ok(item.fact.a === 5 || item.fact.b === 5, `Jede Aufgabe der 5er-Reihe muss a=5 oder b=5 enthalten: ${item.fact.a}+${item.fact.b}`);
 }
 
-// Prüfe: Welt 1 vollständig gemeistert (Welt 2 ist freigeschaltet), inkl. fälliger Fakten in Welt 2/3!
-// Trotz freigeschalteter Welt 2 darf worldScope=1 + operation='base' Weder Welt 2/3 leaken noch Minus/Lücken aufzwingen!
-const pmWorld1Mastered = generatePlusMinusFacts().map((f) => {
-  const w = getFactWorld(f);
-  if (w === 1) {
+// Prüfe: Bereich 1 nur mit Plus (ohne Lücken/Minus) darf Bereich 2 noch NICHT freischalten!
+const pmBaseOnly = generatePlusMinusFacts().map((f) => {
+  if (getFactWorld(f) === 1) {
     return {
       ...f,
-      totalAttempts: 4,
-      correctAttempts: 4,
-      repetitions: 3,
-      interval: 6,
+      totalAttempts: 3,
+      correctAttempts: 3,
+      repetitions: 2,
+      interval: 3,
       dueDate: Date.now() + 86400000,
       lastQuality: 4 as const,
       masteredVariants: ['add' as const],
     };
   }
-  // Fällige Fakten in Welt 2/3 simulieren (z. B. nach vorherigem Testlauf)
-  return {
-    ...f,
-    totalAttempts: 2,
-    correctAttempts: 1,
-    repetitions: 0,
-    dueDate: Date.now() - 1000,
-    lastQuality: 0 as const,
-    masteredVariants: [],
-  };
+  return f;
+});
+const { unlockedWorldCount: pmStillLocked } = getAccessibleFactsPoolV3(pmBaseOnly, 'plusminus');
+assert.strictEqual(pmStillLocked, 1, 'Ohne Lücken & Minus darf Bereich 2 noch nicht freigeschaltet werden');
+
+// Prüfe: Bereich 1 vollständig gefestigt (Plus + Lücken + Minus) -> Bereich 2 schaltet sich frei!
+const pmStage1Mastered = generatePlusMinusFacts().map((f) => {
+  const w = getFactWorld(f);
+  if (w === 1) {
+    return {
+      ...f,
+      totalAttempts: 5,
+      correctAttempts: 5,
+      repetitions: 4,
+      interval: 6,
+      dueDate: Date.now() + 86400000,
+      lastQuality: 4 as const,
+      masteredVariants: ['add' as const, 'gap_add_b' as const, 'sub' as const],
+    };
+  }
+  return f;
 });
 
-const { unlockedWorldCount: pmUnlocked } = getAccessibleFactsPoolV3(pmWorld1Mastered, 'plusminus');
-assert.strictEqual(pmUnlocked, 2, 'Nach Welt 1 Hellgrün muss Welt 2 freigeschaltet sein');
+const { unlockedWorldCount: pmUnlocked } = getAccessibleFactsPoolV3(pmStage1Mastered, 'plusminus');
+assert.strictEqual(pmUnlocked, 2, 'Erst wenn Bereich 1 inkl. Lücken & Minus gefestigt ist, schaltet Bereich 2 frei');
 
-const stayInWorld1Queue = buildDailySessionQueueV3(pmWorld1Mastered, 10, Date.now(), false, 'base', 1);
-assert.strictEqual(stayInWorld1Queue.length, 10, 'Stay-in-World-1 Queue muss 10 Aufgaben liefern');
-for (const item of stayInWorld1Queue) {
-  assert.strictEqual(getFactWorld(item.fact), 1, `Welt 1 darf keine Welt-2/3-Aufgaben (auch nicht fällige) mischen: ${item.fact.id}`);
-  assert.strictEqual(item.variant, 'add', `Bei operation=base muss strikt add kommen, erhalten: ${item.variant}`);
+// Im Freien Modus respektiert operation='base' strikt add
+const freeBaseQueue = buildDailySessionQueueV3(pmStage1Mastered, 10, Date.now(), true, 'base', 'all');
+assert.strictEqual(freeBaseQueue.length, 10);
+for (const item of freeBaseQueue) {
+  assert.strictEqual(item.variant, 'add', `Bei Freiem Modus + operation=base muss strikt add kommen, erhalten: ${item.variant}`);
 }
 
-const optInWorld2Queue = buildDailySessionQueueV3(pmWorld1Mastered, 10, Date.now(), false, 'base', 2);
-assert.strictEqual(optInWorld2Queue.length, 10, 'Opt-in Welt 2 Queue muss 10 Aufgaben liefern');
-for (const item of optInWorld2Queue) {
-  assert.strictEqual(getFactWorld(item.fact), 2, `Bei worldScope=2 dürfen nur Welt-2-Fakten kommen: ${item.fact.id}`);
-  assert.strictEqual(item.variant, 'add', `Bei operation=base in Welt 2 muss strikt add kommen: ${item.variant}`);
+const optInStage2Queue = buildDailySessionQueueV3(pmStage1Mastered, 10, Date.now(), false, 'base', 2);
+assert.strictEqual(optInStage2Queue.length, 10, 'Bereich-2-Queue muss 10 Aufgaben liefern');
+for (const item of optInStage2Queue) {
+  assert.strictEqual(getFactWorld(item.fact), 2, `Bei scope=2 dürfen nur Bereich-2-Fakten kommen: ${item.fact.id}`);
+  assert.strictEqual(item.variant, 'add', `Neue Bereich-2-Fakten starten im Geführten Modus als add: ${item.variant}`);
 }
 
-// Clamping-Schutz: Wenn Welt 3 gesperrt ist (freshMultFacts -> unlockedWorldCount === 1), clampt worldScope=3 sicher auf Welt 1
+// Clamping-Schutz: Wenn Bereich 3 gesperrt ist (freshMultFacts -> unlockedWorldCount === 1), clampt scope=3 sicher auf Bereich 1
 const clampedQueue = buildDailySessionQueueV3(freshMultFacts, 10, Date.now(), false, 'base', 3);
 for (const item of clampedQueue) {
-  assert.strictEqual(getFactWorld(item.fact), 1, `Gesperrte Welt 3 muss auf Welt 1 geclampt werden: ${item.fact.id}`);
+  assert.strictEqual(getFactWorld(item.fact), 1, `Gesperrter Bereich 3 muss auf Bereich 1 geclampt werden: ${item.fact.id}`);
 }
 
-// Minus-Modus auf Basis gemeisterter Plus-Fakten: bevorzugt Fakten ohne 'sub' in masteredVariants und liefert strikt 'sub'
-const inverseQueue = buildDailySessionQueueV3(pmWorld1Mastered, 10, Date.now(), false, 'inverse', 1);
+// Minus-Modus im Freien Modus: liefert strikt 'sub'
+const inverseQueue = buildDailySessionQueueV3(pmStage1Mastered, 10, Date.now(), true, 'inverse', 1);
 assert.strictEqual(inverseQueue.length, 10);
 for (const item of inverseQueue) {
   assert.strictEqual(getFactWorld(item.fact), 1);
   assert.strictEqual(item.variant, 'sub', `Bei operation=inverse muss strikt sub kommen: ${item.variant}`);
 }
 
-// Kapitel-, Reihen-, Wackelkandidaten- und Blitz-Queue dürfen ebenfalls NICHT eskalieren bei operation='base'
-const pmChaptersFull = getWorldChaptersV3(
-  pmWorld1Mastered.map((f) =>
-    getFactWorld(f) === 1 ? { ...f, masteredVariants: ['add', 'sub', 'gap_add_b'] } : f
-  ),
-  'plusminus'
-);
-assert.ok(pmChaptersFull[0].stars >= 2, 'Welt 1 Kapitel hat hier mindestens 2 Sterne');
+const pmChaptersFull = getWorldChaptersV3(pmStage1Mastered, 'plusminus');
+assert.strictEqual(pmChaptersFull[0].stars, 3, 'Bereich 1 hat hier 3 Sterne');
 const chapterBaseQueue = buildChapterSessionQueueV3(pmChaptersFull[0], 10, 'base');
 for (const item of chapterBaseQueue) {
-  assert.strictEqual(item.variant, 'add', 'buildChapterSessionQueueV3 darf trotz Sternen bei operation=base nur add liefern');
+  assert.strictEqual(item.variant, 'add', 'buildChapterSessionQueueV3 darf bei operation=base nur add liefern');
 }
 
-const rowBaseQueue = buildRowSessionQueueV3(pmWorld1Mastered, 5, 10, 'base');
+const rowBaseQueue = buildRowSessionQueueV3(pmStage1Mastered, 5, 10, 'base');
 for (const item of rowBaseQueue) {
   assert.strictEqual(item.variant, 'add', 'buildRowSessionQueueV3 darf bei operation=base nur add liefern');
 }
 
-// Kombinierbare Mehrfach-Auswahl der Welten: z. B. Welt 2 & 3 zusammen (ohne Welt 1!)
-const world2And3Queue = buildDailySessionQueueV3(freshMultFacts, 20, Date.now(), true, ['base', 'inverse'], [2, 3]);
-assert.strictEqual(world2And3Queue.length, 20);
-const seenWorlds23 = new Set<number>();
-for (const item of world2And3Queue) {
-  const w = getFactWorld(item.fact);
-  seenWorlds23.add(w);
-  assert.ok(w === 2 || w === 3, `Bei worldScope=[2, 3] darf Welt 1 nicht vorkommen, erhalten: Welt ${w}`);
-}
-assert.ok(seenWorlds23.has(2) && seenWorlds23.has(3), 'Bei worldScope=[2, 3] müssen sowohl Welt 2 als auch Welt 3 vertreten sein');
-
-console.log('✓ Test 5 bestanden: Welten-Isolation, Mehrfach-Weltenwahl, explizite Rechenart-Treue & Reihen-Training funktionieren.');
+console.log('✓ Test 5 bestanden: Geführte Progression, Bereichs-Freischaltung, Freier Modus & Reihen-Training funktionieren.');
 
 // --- TEST 6: Wackelkandidaten (ab Rosa = 2x falsch) & 60s Blitz-Challenge ---
 const factsWithFlaws = generateMultFacts().map((f, i) => {
@@ -413,13 +390,13 @@ for (const item of weakQueue) {
   assert.strictEqual(item.variant, 'mult', 'Wackelkandidaten mit operation=base liefern nur mult');
 }
 
-const blitzQueue = buildBlitzChallengeQueueV3(factsWithFlaws, 60, false, 'base', 1);
+const blitzQueue = buildBlitzChallengeQueueV3(factsWithFlaws, 60, true, 'base', 1);
 assert.strictEqual(blitzQueue.length, 60, 'Blitz-Queue muss 60 Aufgaben für den 60s Sprint liefern');
 for (const item of blitzQueue) {
-  assert.strictEqual(getFactWorld(item.fact), 1, 'Blitz mit worldScope=1 bleibt strikt in Welt 1');
+  assert.strictEqual(getFactWorld(item.fact), 1, 'Blitz mit scope=1 bleibt strikt in Bereich 1');
   assert.strictEqual(item.variant, 'mult', 'Blitz mit operation=base liefert nur mult');
 }
-console.log('✓ Test 6 bestanden: Wackelkandidaten-Trainer & 60s Blitz-Challenge respektieren Rechenart & Welt.');
+console.log('✓ Test 6 bestanden: Wackelkandidaten-Trainer & 60s Blitz-Challenge respektieren Rechenart & Bereich.');
 
 // --- TEST 7: Farbmetrik & Visueller Status (3 Grün-Stufen, Gelb/Rosa/Dunkelrot, Krone) ---
 const baseFact = multFacts[0]; // 1x1=1

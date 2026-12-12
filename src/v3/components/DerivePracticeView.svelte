@@ -393,7 +393,7 @@
 {/snippet}
 
 <LandscapeMotivator />
-<div class="w-full max-w-md sm:max-w-2xl md:max-w-4xl lg:max-w-5xl mx-auto space-y-3 sm:space-y-4 pb-6">
+<div class="app-container-wide space-y-3 sm:space-y-4 pb-6">
   {#if !sessionFinished && currentFact}
     <!-- Top Nav -->
     <div class="flex items-center justify-between gap-3 text-xs">

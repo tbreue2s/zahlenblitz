@@ -79,9 +79,9 @@
   });
 </script>
 
-<div class="w-full max-w-md sm:max-w-2xl md:max-w-4xl lg:max-w-5xl mx-auto select-none space-y-2.5" role="group" aria-label="Ziffernreihe">
+<div class="app-container-wide select-none space-y-2.5" role="group" aria-label="Ziffernreihe">
   <!-- Ziffern 1 bis 9 und 0 in einer Reihe -->
-  <div class="grid grid-cols-10 gap-1 sm:gap-1.5">
+  <div class="grid grid-cols-10 gap-1 sm:gap-2">
     {#each digits as d (d)}
       <button
         type="button"
@@ -159,12 +159,32 @@
 
   @media (min-width: 640px) {
     .key-btn {
-      min-height: 52px;
+      min-height: 54px;
       border-radius: 16px;
     }
 
     .digit-btn {
-      font-size: 1.4rem;
+      font-size: 1.45rem;
+    }
+  }
+
+  @media (orientation: landscape) and (min-width: 600px) {
+    .key-btn {
+      min-height: 58px;
+    }
+
+    .digit-btn {
+      font-size: 1.55rem;
+    }
+  }
+
+  @media (orientation: landscape) and (min-width: 768px) {
+    .key-btn {
+      min-height: 64px;
+    }
+
+    .digit-btn {
+      font-size: 1.7rem;
     }
   }
 

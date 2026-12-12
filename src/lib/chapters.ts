@@ -32,7 +32,7 @@ export interface WorldChapter {
 }
 
 /**
- * Gibt die 3 didaktischen Welten zurück.
+ * Gibt die 3 didaktischen Bereiche zurück.
  */
 export function getWorldChapters(
   cards: TaskCard[],
@@ -270,7 +270,7 @@ function computeChapterStats(
   else if (s2Achieved) stars = 2;
   else if (s1Achieved) stars = 1;
 
-  // Der Prozentwert auf der Welt-Kachel deckt sich 1:1 mit der aktuellen Stufe:
+  // Der Prozentwert auf der Bereichs-Kachel deckt sich 1:1 mit der aktuellen Stufe:
   // - 0 Sterne: Zeigt Fortschritt zu Stern 1 (0..100%)
   // - 1 Stern:  Zeigt Fortschritt zu Stern 2 (0..100%)
   // - 2 Sterne: Zeigt Fortschritt zu Stern 3 (0..100%)
@@ -315,7 +315,7 @@ function computeChapterStats(
 }
 
 /**
- * Erstellt eine intelligente, stufenbasierte Übungsrunde für eine Rechenwelt.
+ * Erstellt eine intelligente, stufenbasierte Übungsrunde für einen Lernbereich.
  * Steigt automatisch mit den verdienten Sternen auf:
  * - 0 Sterne -> Stufe 1: Grundaufgaben
  * - 1 Stern  -> Stufe 2: Umkehraufgaben + Wiederholungen
@@ -368,7 +368,7 @@ export function buildChapterSessionQueue(
       secondaryCards = [...gapAdd, ...sub];
     }
   } else if (chapter.rows) {
-    // 1x1 Welten
+    // 1x1 Bereiche
     const mult = relevantCards.filter((c) => c.type === 'mult');
     const div = relevantCards.filter((c) => c.type === 'div');
     const gaps = relevantCards.filter((c) => c.type.startsWith('gap_'));
@@ -383,7 +383,7 @@ export function buildChapterSessionQueue(
       secondaryCards = [...mult, ...div];
     }
   } else {
-    // Andere Zahlenheld Welten
+    // Andere Zahlenheld Bereiche
     const add = relevantCards.filter((c) => c.type === 'add');
     const sub = relevantCards.filter((c) => c.type === 'sub');
     const gaps = relevantCards.filter((c) => c.type.startsWith('gap_'));

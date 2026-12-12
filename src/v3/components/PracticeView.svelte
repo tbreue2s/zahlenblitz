@@ -285,7 +285,7 @@
 </script>
 
 <LandscapeMotivator />
-<div class="w-full max-w-md sm:max-w-2xl md:max-w-4xl lg:max-w-5xl mx-auto space-y-3 sm:space-y-4 pb-6">
+<div class="app-container-wide space-y-3 sm:space-y-4 pb-6">
   {#if !sessionFinished && currentTask && equationParts}
     <!-- Top Nav: Abbruch, Fortschritt & Zähler -->
     <div class="flex items-center justify-between gap-3 text-xs">
@@ -424,7 +424,7 @@
           </div>
         {:else}
           <!-- 2. REGULÄRE EINGABE & ERFOLGS-ANSICHT -->
-          <div class="flex items-center justify-center gap-2 text-3xl sm:text-4xl font-black text-slate-900 dark:text-white my-3 sm:my-4 select-none">
+          <div class="flex items-center justify-center gap-2.5 text-3xl sm:text-4xl font-black text-slate-900 dark:text-white my-3 sm:my-4 select-none">
             {#if equationParts.left}
               <span>{equationParts.left}</span>
             {/if}
@@ -442,32 +442,25 @@
             {#if equationParts.right}
               <span>{equationParts.right}</span>
             {/if}
-          </div>
 
-          <!-- Feedback-Meldung bei Erfolg -->
-          {#if feedbackState !== 'idle'}
-            <div class="mt-2.5 sm:mt-3 animate-fade-in flex items-center justify-center">
+            {#if feedbackState !== 'idle'}
               {#if timeFeedbackEnabled && lastQuality === 4}
                 <span
-                  class="inline-flex items-center justify-center w-11 h-11 rounded-full text-2xl bg-amber-100 dark:bg-amber-950/80 text-amber-500 dark:text-amber-300 border border-amber-300 dark:border-amber-700 shadow-xs"
+                  class="inline-flex items-center justify-center w-10 h-10 rounded-full text-xl bg-amber-100 dark:bg-amber-950/80 text-amber-500 dark:text-amber-300 border border-amber-300 dark:border-amber-700 shadow-xs animate-fade-in shrink-0"
                   aria-label="Blitzschnell"
                 >
                   ⚡
                 </span>
               {:else}
                 <span
-                  class="inline-flex items-center justify-center w-11 h-11 rounded-full text-2xl font-black bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-700 shadow-xs"
+                  class="inline-flex items-center justify-center w-10 h-10 rounded-full text-xl font-black bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-700 shadow-xs animate-fade-in shrink-0"
                   aria-label="Richtig"
                 >
                   ✓
                 </span>
               {/if}
-            </div>
-          {:else}
-            <div class="text-xs text-slate-400 mt-1.5 sm:mt-2">
-              Tippe das Ergebnis ein und drücke auf Prüfen
-            </div>
-          {/if}
+            {/if}
+          </div>
         {/if}
       </div>
 

@@ -215,7 +215,7 @@
 </script>
 
 <LandscapeMotivator />
-<div class="w-full max-w-md sm:max-w-2xl md:max-w-4xl lg:max-w-5xl mx-auto space-y-4 pb-6 select-none animate-fade-in">
+<div class="app-container-wide space-y-4 pb-6 select-none animate-fade-in">
   <!-- Top Nav: Abbruch, Timer & Live-Score -->
   <div class="flex items-center justify-between gap-3 text-xs">
     <button

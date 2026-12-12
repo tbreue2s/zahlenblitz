@@ -12,8 +12,6 @@
     FactVisualStatus,
     GameMode,
     PracticeOperation,
-    PracticeWorldScope,
-    WorldNumber,
   } from '../lib/types';
   import MontessoriBeads from './MontessoriBeads.svelte';
   import { scrollLock } from '../lib/scrollLock';
@@ -24,7 +22,6 @@
     freeWorldChoice?: boolean;
     hideProgress?: boolean;
     practiceOperation?: PracticeOperation;
-    practiceWorldScope?: PracticeWorldScope;
     onPracticeFact?: (fact: FactFamily) => void;
     onDeriveFact?: (fact: FactFamily) => void;
     onStartChapterSession?: (chapter: WorldChapterV3) => void;
@@ -37,7 +34,6 @@
     freeWorldChoice = false,
     hideProgress = false,
     practiceOperation = 'base',
-    practiceWorldScope = 1,
     onPracticeFact,
     onDeriveFact,
     onStartChapterSession,
@@ -57,13 +53,6 @@
   let accessiblePool = $derived(getAccessibleFactsPoolV3(facts, gameMode, freeWorldChoice));
   let unlockedWorldCount = $derived(accessiblePool.unlockedWorldCount);
 
-  let activeWorldFilters = $derived.by<WorldNumber[]>(() => {
-    if (selectedRowOrCol !== null) return [];
-    if (practiceWorldScope === 'all') return [];
-    if (Array.isArray(practiceWorldScope)) return practiceWorldScope;
-    return [practiceWorldScope];
-  });
-
   function getFactForCell(a: number, b: number): FactFamily | undefined {
     return facts.find((f) => f.a === a && f.b === b);
   }
@@ -82,15 +71,17 @@
     }
   }
 
-  function getWorldTitle(w: 1 | 2 | 3): string {
+  function getLockedStageHint(stage: 1 | 2 | 3): string {
     if (gameMode === 'mult') {
-      if (w === 1) return 'Welt 1: Kernreihen (1, 2, 5, 10)';
-      if (w === 2) return 'Welt 2: Forscherreihen (3 & 4)';
-      return 'Welt 3: Königsaufgaben (6, 7, 8, 9)';
-    } else {
-      if (w === 1) return 'Welt 1: Kernaufgaben';
-      return 'Welt 2: Weitere Aufgaben';
+      if (stage === 2) {
+        return 'Zuerst 1er-, 2er-, 5er- und 10er-Reihe festigen.';
+      }
+      if (unlockedWorldCount < 2) {
+        return 'Zuerst 1er-, 2er-, 5er- und 10er-Reihe sowie 3er- und 4er-Reihe festigen.';
+      }
+      return 'Zuerst 3er- und 4er-Reihe festigen.';
     }
+    return 'Zuerst Aufgaben bis 10 festigen.';
   }
 
   function getVisualForFact(f: FactFamily | undefined): FactVisualStatus {
@@ -199,11 +190,9 @@
         {#each numbers as b}
           {@const fact = getFactForCell(a, b)}
           {@const vis = getVisual(a, b)}
-          {@const world = fact ? getFactWorld(fact) : 1}
+          {@const stage = fact ? getFactWorld(fact) : 1}
           {@const locked = isFactLocked(fact)}
-          {@const isWorldDimmed = activeWorldFilters.length > 0 && !activeWorldFilters.includes(world)}
-          {@const isRowDimmed = selectedRowOrCol !== null && a !== selectedRowOrCol && b !== selectedRowOrCol}
-          {@const isDimmed = isWorldDimmed || isRowDimmed}
+          {@const isDimmed = selectedRowOrCol !== null && a !== selectedRowOrCol && b !== selectedRowOrCol}
           {@const isSelected =
             (selectedFact?.a === a && selectedFact?.b === b) ||
             (lockedPromptFact?.a === a && lockedPromptFact?.b === b)}
@@ -269,7 +258,7 @@
                 <span class="absolute -top-1 -right-0.5 text-[7px] sm:text-[8.5px] leading-none pointer-events-none drop-shadow">
                   👑
                 </span>
-              {:else if world === 3}
+              {:else if stage === 3}
                 <span class="absolute top-0.5 right-0.5 w-1 h-1 rounded-full bg-amber-400/80 pointer-events-none" title="Königsaufgabe"></span>
               {/if}
             {/if}
@@ -289,7 +278,11 @@
           <span>{selectedRowOrCol}er-Reihe ({gameMode === 'mult' ? `Einmaleins mit ${selectedRowOrCol}` : `Rechnen mit ${selectedRowOrCol}`})</span>
         </div>
         <div class="text-[10px] text-[#0a6cff] dark:text-[#4c9aff] font-semibold truncate">
-          10 Aufgaben ({opLabel}) gezielt aus der {selectedRowOrCol}er-Reihe trainieren
+          {#if freeWorldChoice}
+            10 Aufgaben ({opLabel}) gezielt aus der {selectedRowOrCol}er-Reihe trainieren
+          {:else}
+            10 Aufgaben gezielt aus der {selectedRowOrCol}er-Reihe trainieren
+          {/if}
         </div>
       </div>
       {#if onStartRowSession}
@@ -388,7 +381,7 @@
             }}
             class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-[#0a6cff] hover:bg-[#2b7fff] dark:bg-[#4c9aff] dark:hover:bg-[#6aaeff] dark:text-[#00112b] text-white text-xs font-black border-none cursor-pointer shadow-xs transition"
           >
-            🎯 Gezielt üben ({opLabel}) →
+            🎯 Gezielt üben{#if freeWorldChoice} ({opLabel}){/if} →
           </button>
         {/if}
       </div>
@@ -396,9 +389,9 @@
   </div>
 {/if}
 
-<!-- MODAL: HINWEIS BEI GESPERRTEM FAKT -->
+<!-- MODAL: HINWEIS BEI GESPERRTER AUFGABE -->
 {#if lockedPromptFact}
-  {@const w = getFactWorld(lockedPromptFact)}
+  {@const stage = getFactWorld(lockedPromptFact)}
   <div
     use:scrollLock
     class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in overscroll-contain"
@@ -419,10 +412,10 @@
       </div>
       <div>
         <h3 class="text-sm font-black text-slate-900 dark:text-white m-0">
-          {getWorldTitle(w)} - Noch gesperrt
+          Noch gesperrt
         </h3>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 m-0 leading-relaxed">
-          Diese Aufgabe ({lockedPromptFact.a} {gameMode === 'mult' ? '·' : '+'} {lockedPromptFact.b}) ist eine Aufgabe aus Welt {w}.
+          {getLockedStageHint(stage)}
         </p>
       </div>
       <button
@@ -585,7 +578,9 @@
               Schloss - Noch gesperrt
             </div>
             <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
-              {gameMode === 'mult' ? 'Aufgabe aus Welt 2 oder Welt 3' : 'Aufgabe aus Welt 2'}
+              {gameMode === 'mult'
+                ? 'Wird freigeschaltet, sobald die vorherigen Reihen sicher sitzen.'
+                : 'Wird freigeschaltet, sobald die Aufgaben bis 10 sicher sitzen.'}
             </div>
           </div>
         </div>

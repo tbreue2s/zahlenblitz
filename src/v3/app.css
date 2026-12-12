@@ -130,3 +130,16 @@ body {
 .animate-star-pulse {
   animation: starPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+.app-container-wide {
+  width: 100%;
+  max-width: 32rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+@media (orientation: landscape), (min-width: 768px) {
+  .app-container-wide {
+    max-width: min(100%, 72rem);
+  }
+}

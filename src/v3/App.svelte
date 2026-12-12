@@ -4,13 +4,12 @@
   import {
     buildChapterSessionQueueV3,
     buildDeriveSessionQueueV3,
-    getScopedFactsV3,
+    getAccessibleFactsPoolV3,
     getWorldChaptersV3,
-    normalizeWorldScope,
     type QueuedTaskV3,
     type WorldChapterV3,
   } from './lib/chapters';
-  import { selectTaskVariant } from './lib/generator';
+  import { selectGuidedTaskVariant, selectTaskVariant } from './lib/generator';
   import {
     buildDailySessionQueueV3,
     buildRowSessionQueueV3,
@@ -27,7 +26,6 @@
     FactFamily,
     GameMode,
     PracticeOperation,
-    PracticeStyle,
     PracticeWorldScope,
     UserProfileV3,
     UserStatsV3,
@@ -75,32 +73,11 @@
   let practiceOperation = $derived<PracticeOperation>(
     stats.practiceOperation ?? 'base'
   );
-  let practiceStyle = $derived<PracticeStyle>(
-    stats.practiceStyle ?? 'direct'
-  );
+  let isFreeMode = $derived(activeProfile.freeWorldChoice ?? false);
   let scopedPool = $derived(
-    getScopedFactsV3(
-      facts,
-      gameMode,
-      activeProfile.freeWorldChoice ?? false,
-      stats.practiceWorldScope
-    )
+    getAccessibleFactsPoolV3(facts, gameMode, isFreeMode)
   );
-  let effectiveWorldScope = $derived<PracticeWorldScope>(scopedPool.effectiveScope);
-  let scopedFacts = $derived<FactFamily[]>(scopedPool.scopedFacts);
-  let unlockedWorldCount = $derived<number>(scopedPool.unlockedWorldCount);
-  let activeWorldsList = $derived(
-    normalizeWorldScope(
-      effectiveWorldScope,
-      unlockedWorldCount,
-      activeProfile.freeWorldChoice ?? false
-    )
-  );
-  let isDeriveDailyMode = $derived(
-    gameMode === 'mult' &&
-      practiceStyle === 'derive' &&
-      activeWorldsList.some((w) => w >= 2)
-  );
+  let scopedFacts = $derived<FactFamily[]>(scopedPool.accessibleFacts);
 
   function persistAll(nextProfiles: UserProfileV3[], nextActiveId: string) {
     profiles = nextProfiles;
@@ -162,36 +139,6 @@
     }));
   }
 
-  function handleSelectPracticeStyle(nextStyle: PracticeStyle) {
-    updateActiveModeStats((mStats) => ({
-      ...mStats,
-      practiceStyle: nextStyle,
-    }));
-  }
-
-  function handleSelectWorldScope(nextScope: PracticeWorldScope) {
-    updateActiveModeStats((mStats) => ({
-      ...mStats,
-      practiceWorldScope: nextScope,
-      acknowledgedUnlockedWorld:
-        nextScope === 'all' ||
-        nextScope === unlockedWorldCount ||
-        (Array.isArray(nextScope) && nextScope.includes(unlockedWorldCount as 1 | 2 | 3))
-          ? Math.max(mStats.acknowledgedUnlockedWorld ?? 1, unlockedWorldCount)
-          : mStats.acknowledgedUnlockedWorld,
-    }));
-  }
-
-  function handleAcknowledgeWorldUnlock(worldNumber: number) {
-    updateActiveModeStats((mStats) => ({
-      ...mStats,
-      acknowledgedUnlockedWorld: Math.max(
-        mStats.acknowledgedUnlockedWorld ?? 1,
-        worldNumber
-      ),
-    }));
-  }
-
   function startPracticeQueue(queue: QueuedTaskV3[], spec: LastSessionSpec) {
     activeSessionQueue = queue;
     lastSessionSpec = spec;
@@ -207,24 +154,14 @@
   }
 
   function handleStartDailySession() {
-    if (isDeriveDailyMode) {
-      const deriveFacts = buildDeriveSessionQueueV3(
-        scopedFacts,
-        Math.min(5, stats.sessionSize)
-      );
-      if (deriveFacts.length > 0) {
-        startDeriveSession(deriveFacts, { type: 'deriveDaily' });
-        return;
-      }
-    }
     startPracticeQueue(
       buildDailySessionQueueV3(
         facts,
         stats.sessionSize,
         Date.now(),
-        activeProfile.freeWorldChoice ?? false,
+        isFreeMode,
         practiceOperation,
-        effectiveWorldScope
+        'all'
       ),
       { type: 'daily' }
     );
@@ -232,7 +169,12 @@
 
   function handleStartWeakSpots() {
     startPracticeQueue(
-      buildWeakSpotsSessionQueueV3(scopedFacts, stats.sessionSize, practiceOperation),
+      buildWeakSpotsSessionQueueV3(
+        scopedFacts,
+        stats.sessionSize,
+        practiceOperation,
+        !isFreeMode
+      ),
       { type: 'weakSpots' }
     );
   }
@@ -326,14 +268,27 @@
 
   function handleStartRowSession(rowNumber: number) {
     startPracticeQueue(
-      buildRowSessionQueueV3(facts, rowNumber, stats.sessionSize, practiceOperation),
+      buildRowSessionQueueV3(
+        scopedFacts,
+        rowNumber,
+        stats.sessionSize,
+        practiceOperation,
+        !isFreeMode
+      ),
       { type: 'row', rowNumber }
     );
   }
 
   function handlePracticeFact(fact: FactFamily) {
     startPracticeQueue(
-      [{ fact, variant: selectTaskVariant(fact, practiceOperation) }],
+      [
+        {
+          fact,
+          variant: isFreeMode
+            ? selectTaskVariant(fact, practiceOperation)
+            : selectGuidedTaskVariant(fact),
+        },
+      ],
       { type: 'fact', factId: fact.id }
     );
   }
@@ -543,7 +498,7 @@
 
   function handleToggleFreeWorldChoice(profileId: string, freeChoice: boolean) {
     const next = profiles.map((p) => {
-      if (p.id !== profileId || p.isDefault) return p;
+      if (p.id !== profileId) return p;
       const nextMultScope: PracticeWorldScope | undefined = freeChoice
         ? 'all'
         : p.multStats.practiceWorldScope === 'all'
@@ -598,15 +553,9 @@
       {timeFeedbackEnabled}
       {highlightStars}
       {practiceOperation}
-      {practiceStyle}
-      {effectiveWorldScope}
-      {unlockedWorldCount}
       onAcknowledgeStars={() => (highlightStars = false)}
-      onSwitchGameMode={handleSwitchGameMode}
       onSelectOperation={handleSelectOperation}
-      onSelectPracticeStyle={handleSelectPracticeStyle}
-      onSelectWorldScope={handleSelectWorldScope}
-      onAcknowledgeWorldUnlock={handleAcknowledgeWorldUnlock}
+      onToggleFreeMode={(freeMode) => handleToggleFreeWorldChoice(activeProfile.id, freeMode)}
       onSelectProfile={handleSelectProfile}
       onToggleSound={handleToggleSound}
       onToggleTimeFeedback={handleToggleTimeFeedback}
@@ -661,9 +610,9 @@
       currentHighscore={stats.blitzHighscore ?? 0}
       soundEnabled={stats.soundEnabled}
       onToggleSound={handleToggleSound}
-      freeWorldChoice={activeProfile.freeWorldChoice ?? false}
+      freeWorldChoice={isFreeMode}
       {practiceOperation}
-      practiceWorldScope={effectiveWorldScope}
+      practiceWorldScope="all"
       onRecordHighscore={handleRecordHighscore}
       onAddStars={handleAddStars}
       onBack={() => (currentScreen = 'home')}

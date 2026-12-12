@@ -27,62 +27,114 @@
 
   let activeOps = $derived(normalizePracticeOperations(practiceOperation));
 
+  // Didaktische Reihenfolge im Freien Modus: Lücken zwingend vor Geteilt/Minus
   let operationOptions = $derived<
     { id: OperationKind; icon: string; label: string }[]
   >(
     gameMode === 'mult'
       ? [
           { id: 'base', icon: '·', label: 'Mal' },
-          { id: 'inverse', icon: '➗', label: 'Geteilt' },
           { id: 'gap', icon: '🧩', label: 'Lücken' },
+          { id: 'inverse', icon: '➗', label: 'Geteilt' },
         ]
       : [
           { id: 'base', icon: '➕', label: 'Plus' },
-          { id: 'inverse', icon: '➖', label: 'Minus' },
           { id: 'gap', icon: '🧩', label: 'Lücken' },
+          { id: 'inverse', icon: '➖', label: 'Minus' },
         ]
   );
 
-  function toggleOperation(kind: OperationKind) {
+  let isAllMixSelected = $derived(activeOps.length === 3);
+
+  function selectSingleOperation(kind: OperationKind) {
     playKeyTap(soundEnabled);
-    if (activeOps.includes(kind)) {
-      if (activeOps.length <= 1) return;
-      onChangeOperation(activeOps.filter((k) => k !== kind));
-    } else {
-      const order: OperationKind[] = ['base', 'inverse', 'gap'];
-      onChangeOperation(order.filter((k) => k === kind || activeOps.includes(k)));
-    }
+    onChangeOperation([kind]);
+  }
+
+  function selectAllMixOperations() {
+    playKeyTap(soundEnabled);
+    onChangeOperation(['base', 'gap', 'inverse']);
   }
 </script>
 
 <div class="space-y-2.5 pt-1">
-  <!-- Rechenarten -->
+  <!-- Lernpfad -->
   <div class="space-y-1">
     <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block px-0.5">
-      Rechenarten
+      Lernmodus
     </span>
-    <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="Rechenarten wählen">
-      {#each operationOptions as opt (opt.id)}
-        {@const selected = activeOps.includes(opt.id)}
-        <button
-          type="button"
-          onclick={() => toggleOperation(opt.id)}
-          aria-pressed={selected}
-          class="py-1.5 px-2 rounded-xl border text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1 active:scale-95 {
-            selected
-              ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff]'
-              : 'bg-slate-100 dark:bg-slate-800/70 border-transparent text-slate-600 dark:text-slate-300 opacity-75 hover:opacity-100'
-          }"
-        >
-          <span>{opt.icon}</span>
-          <span>{opt.label}</span>
-          {#if selected}
-            <span class="text-[10px] font-black" aria-hidden="true">✓</span>
-          {/if}
-        </button>
-      {/each}
+    <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/60">
+      <button
+        type="button"
+        onclick={() => {
+          playKeyTap(soundEnabled);
+          onChangeFreeWorldChoice(false);
+        }}
+        aria-pressed={!freeWorldChoice}
+        class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer border-none text-center {
+          !freeWorldChoice
+            ? 'bg-indigo-600 text-white shadow-2xs'
+            : 'bg-transparent text-slate-600 dark:text-slate-300'
+        }"
+      >
+        🔒 Geführter Modus
+      </button>
+      <button
+        type="button"
+        onclick={() => {
+          playKeyTap(soundEnabled);
+          onChangeFreeWorldChoice(true);
+        }}
+        aria-pressed={freeWorldChoice}
+        class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer border-none text-center {
+          freeWorldChoice
+            ? 'bg-indigo-600 text-white shadow-2xs'
+            : 'bg-transparent text-slate-600 dark:text-slate-300'
+        }"
+      >
+        🔓 Freier Modus
+      </button>
     </div>
   </div>
+
+  {#if freeWorldChoice}
+    <!-- Rechenarten (nur im Freien Modus) -->
+    <div class="space-y-1 animate-fade-in">
+      <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block px-0.5">
+        Aufgabenarten
+      </span>
+      <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Aufgabenarten wählen">
+        {#each operationOptions as opt (opt.id)}
+          {@const selected = !isAllMixSelected && activeOps.includes(opt.id)}
+          <button
+            type="button"
+            onclick={() => selectSingleOperation(opt.id)}
+            aria-pressed={selected}
+            class="py-1.5 px-1.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer flex items-center justify-center gap-1 active:scale-95 {
+              selected
+                ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff]'
+                : 'bg-slate-100 dark:bg-slate-800/70 border-transparent text-slate-600 dark:text-slate-300 opacity-80 hover:opacity-100'
+            }"
+          >
+            <span>{opt.icon}</span>
+            <span class="truncate">{opt.label}</span>
+          </button>
+        {/each}
+        <button
+          type="button"
+          onclick={selectAllMixOperations}
+          aria-pressed={isAllMixSelected}
+          class="py-1.5 px-1.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer flex items-center justify-center gap-1 active:scale-95 {
+            isAllMixSelected
+              ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff]'
+              : 'bg-slate-100 dark:bg-slate-800/70 border-transparent text-slate-600 dark:text-slate-300 opacity-80 hover:opacity-100'
+          }"
+        >
+          <span class="truncate">Alle / Mix</span>
+        </button>
+      </div>
+    </div>
+  {/if}
 
   <!-- Geschwindigkeitsfeedback (Wecker) -->
   <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
@@ -122,45 +174,6 @@
         }"
       >
         Aus
-      </button>
-    </div>
-  </div>
-
-  <!-- Lernpfad -->
-  <div class="space-y-1">
-    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block px-0.5">
-      Lernpfad
-    </span>
-    <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/60">
-      <button
-        type="button"
-        onclick={() => {
-          playKeyTap(soundEnabled);
-          onChangeFreeWorldChoice(false);
-        }}
-        aria-pressed={!freeWorldChoice}
-        class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer border-none text-center {
-          !freeWorldChoice
-            ? 'bg-indigo-600 text-white shadow-2xs'
-            : 'bg-transparent text-slate-600 dark:text-slate-300'
-        }"
-      >
-        🔒 Didaktisch geführt
-      </button>
-      <button
-        type="button"
-        onclick={() => {
-          playKeyTap(soundEnabled);
-          onChangeFreeWorldChoice(true);
-        }}
-        aria-pressed={freeWorldChoice}
-        class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer border-none text-center {
-          freeWorldChoice
-            ? 'bg-indigo-600 text-white shadow-2xs'
-            : 'bg-transparent text-slate-600 dark:text-slate-300'
-        }"
-      >
-        🔓 Alle Aufgaben freigeschaltet
       </button>
     </div>
   </div>

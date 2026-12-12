@@ -445,7 +445,7 @@
             </div>
           </div>
 
-          <!-- Lernpfad-Einstellung: Geführt vs. Freie Weltenwahl -->
+          <!-- Lernmodus-Einstellung: Geführt vs. Frei -->
           <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
             <div>
               <span class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 block">
