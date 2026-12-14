@@ -138,7 +138,7 @@ export function formatPracticeOperationsLabel(
  * Wählt für eine Faktenfamilie im freien Modus die passende Darstellungsform (TaskVariant)
  * streng anhand der explizit gewählten Rechenarten (`PracticeOperation`):
  * - `'base'`: Grundaufgabe (`'mult'` bzw. `'add'`)
- * - `'gap'`: Lückenaufgabe (`a · ? = c`, `? · b = c` bzw. `a + ? = c`, `? + b = c`)
+ * - `'gap'`: Lückenaufgabe (`a · ? = c` bzw. `a + ? = c` – Fragezeichen immer an zweiter Stelle)
  * - `'inverse'`: Umkehraufgabe (`'div'` bzw. `'sub'`)
  */
 export function selectTaskVariant(
@@ -150,36 +150,27 @@ export function selectTaskVariant(
 
   if (fact.mode === 'mult') {
     if (chosen === 'inverse') return 'div';
-    if (chosen === 'gap') {
-      return Math.random() < 0.5 ? 'gap_mult_b' : 'gap_mult_a';
-    }
+    if (chosen === 'gap') return 'gap_mult_b'; // a · ? = c
     return 'mult';
   }
 
   // plusminus
   if (chosen === 'inverse') return 'sub';
-  if (chosen === 'gap') {
-    return Math.random() < 0.5 ? 'gap_add_b' : 'gap_add_a';
-  }
+  if (chosen === 'gap') return 'gap_add_b'; // a + ? = c
   return 'add';
 }
 
 /**
  * Automatische didaktische Progression im Geführten Modus:
  * 1. Neue/ungefestigte Aufgaben (`repetitions < 2`) starten ausschließlich als Mal bzw. Plus.
- * 2. Ab `repetitions >= 2` schalten sich Lückenaufgaben (`a · ? = c`, `? · b = c` bzw. `a + ? = c`, `? + b = c`) frei.
+ * 2. Ab `repetitions >= 2` schalten sich Lückenaufgaben (`a · ? = c` bzw. `a + ? = c`) frei.
  * 3. Ab `repetitions >= 3` und gemeisterter Lückenaufgabe kommen Geteilt- bzw. Minus-Aufgaben hinzu.
  * 4. Sitzen alle drei Formen, werden Mal/Plus, Lücken und Geteilt/Minus ausgewogen gemischt.
  */
 export function selectGuidedTaskVariant(fact: FactFamily): TaskVariant {
   const baseVar: TaskVariant = fact.mode === 'mult' ? 'mult' : 'add';
   const inverseVar: TaskVariant = fact.mode === 'mult' ? 'div' : 'sub';
-  const gapVariants: TaskVariant[] =
-    fact.mode === 'mult'
-      ? ['gap_mult_b', 'gap_mult_a']
-      : ['gap_add_b', 'gap_add_a'];
-
-  const pickGap = () => gapVariants[Math.floor(Math.random() * gapVariants.length)];
+  const gapVar: TaskVariant = fact.mode === 'mult' ? 'gap_mult_b' : 'gap_add_b';
 
   if (fact.repetitions < 2) {
     return baseVar;
@@ -187,7 +178,7 @@ export function selectGuidedTaskVariant(fact: FactFamily): TaskVariant {
 
   const hasGapMastered = fact.masteredVariants.some((v) => v.startsWith('gap_'));
   if (fact.repetitions < 3 || !hasGapMastered) {
-    return pickGap();
+    return gapVar;
   }
 
   const hasInverseMastered = fact.masteredVariants.includes(inverseVar);
@@ -195,7 +186,7 @@ export function selectGuidedTaskVariant(fact: FactFamily): TaskVariant {
     return inverseVar;
   }
 
-  const pool: TaskVariant[] = [baseVar, pickGap(), inverseVar];
+  const pool: TaskVariant[] = [baseVar, gapVar, inverseVar];
   return pool[Math.floor(Math.random() * pool.length)];
 }
 

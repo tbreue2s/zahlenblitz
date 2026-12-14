@@ -98,9 +98,14 @@ for (let i = 0; i < 100; i++) {
     'Bei operation=inverse muss auch bei repetitions=0 direkt sub kommen'
   );
   const gapPm = selectTaskVariant(masteredPmFact, 'gap');
+  assert.strictEqual(
+    gapPm,
+    'gap_add_b',
+    `Bei operation=gap darf NUR gap_add_b (a + ? = c) kommen, erhalten: ${gapPm}`
+  );
   assert.ok(
-    gapPm === 'gap_add_b' || gapPm === 'gap_add_a',
-    `Bei operation=gap darf NUR gap_add_b oder gap_add_a kommen (keine Minus-Lücken!), erhalten: ${gapPm}`
+    formatEquationPartsV3(masteredPmFact, gapPm).left.length > 0,
+    'Bei Lückenaufgaben darf das Fragezeichen nie vorne stehen'
   );
 }
 
@@ -109,9 +114,9 @@ let sawMixGapPm = false;
 let sawMixSub = false;
 for (let i = 0; i < 500; i++) {
   const v = selectTaskVariant(masteredPmFact, 'mix');
-  assert.ok(v === 'add' || v === 'sub' || v === 'gap_add_b' || v === 'gap_add_a', `Unerwartete Variante bei mix: ${v}`);
+  assert.ok(v === 'add' || v === 'sub' || v === 'gap_add_b', `Unerwartete Variante bei mix: ${v}`);
   if (v === 'add') sawMixAdd = true;
-  if (v === 'gap_add_b' || v === 'gap_add_a') sawMixGapPm = true;
+  if (v === 'gap_add_b') sawMixGapPm = true;
   if (v === 'sub') sawMixSub = true;
 }
 assert.ok(sawMixAdd && sawMixGapPm && sawMixSub, 'Bei mix (Alle / Mix) müssen add, gap und sub vorkommen');
@@ -133,9 +138,14 @@ for (let i = 0; i < 100; i++) {
     'Bei 1x1 operation=inverse muss immer div kommen'
   );
   const gapMult = selectTaskVariant(masteredMultFact, 'gap');
+  assert.strictEqual(
+    gapMult,
+    'gap_mult_b',
+    `Bei 1x1 operation=gap darf NUR gap_mult_b (a · ? = c) kommen, erhalten: ${gapMult}`
+  );
   assert.ok(
-    gapMult === 'gap_mult_b' || gapMult === 'gap_mult_a',
-    `Bei 1x1 operation=gap darf NUR gap_mult_b oder gap_mult_a kommen (keine Geteilt-Lücken!), erhalten: ${gapMult}`
+    formatEquationPartsV3(masteredMultFact, gapMult).left.length > 0,
+    'Bei 1x1 Lückenaufgaben darf das Fragezeichen nie vorne stehen'
   );
 }
 
@@ -144,9 +154,9 @@ let sawMixGapMult = false;
 let sawMixDiv = false;
 for (let i = 0; i < 500; i++) {
   const v = selectTaskVariant(masteredMultFact, 'mix');
-  assert.ok(v === 'mult' || v === 'div' || v === 'gap_mult_b' || v === 'gap_mult_a', `Unerwartete Variante bei 1x1 mix: ${v}`);
+  assert.ok(v === 'mult' || v === 'div' || v === 'gap_mult_b', `Unerwartete Variante bei 1x1 mix: ${v}`);
   if (v === 'mult') sawMixMult = true;
-  if (v === 'gap_mult_b' || v === 'gap_mult_a') sawMixGapMult = true;
+  if (v === 'gap_mult_b') sawMixGapMult = true;
   if (v === 'div') sawMixDiv = true;
 }
 assert.ok(sawMixMult && sawMixGapMult && sawMixDiv, 'Bei 1x1 mix müssen mult, gap und div vorkommen');
@@ -169,10 +179,36 @@ assert.strictEqual(
 const guidedFresh = { ...multFacts[0], repetitions: 0, masteredVariants: [] };
 assert.strictEqual(selectGuidedTaskVariant(guidedFresh), 'mult', 'Geführt rep=0 -> mult');
 assert.strictEqual(selectGuidedTaskVariant({ ...guidedFresh, repetitions: 1, masteredVariants: ['mult'] }), 'mult', 'Geführt rep=1 -> mult');
-const guidedRep2 = selectGuidedTaskVariant({ ...guidedFresh, repetitions: 2, masteredVariants: ['mult'] });
-assert.ok(guidedRep2 === 'gap_mult_b' || guidedRep2 === 'gap_mult_a', 'Geführt rep=2 -> Lückenaufgabe');
+for (let i = 0; i < 50; i++) {
+  const guidedRep2 = selectGuidedTaskVariant({ ...guidedFresh, repetitions: 2, masteredVariants: ['mult'] });
+  assert.strictEqual(guidedRep2, 'gap_mult_b', 'Geführt rep=2 -> Lückenaufgabe a · ? = c');
+  const guidedAllMastered = selectGuidedTaskVariant({
+    ...guidedFresh,
+    repetitions: 5,
+    masteredVariants: ['mult', 'gap_mult_b', 'div'],
+  });
+  assert.ok(
+    guidedAllMastered === 'mult' || guidedAllMastered === 'gap_mult_b' || guidedAllMastered === 'div',
+    `Geführt Voll-Mix darf kein ? vorne erzeugen, erhalten: ${guidedAllMastered}`
+  );
+}
 const guidedRep3WithGap = selectGuidedTaskVariant({ ...guidedFresh, repetitions: 3, masteredVariants: ['mult', 'gap_mult_b'] });
 assert.strictEqual(guidedRep3WithGap, 'div', 'Geführt rep=3 & Lücke gemeistert -> div');
+
+const guidedPmFresh = { ...pmFacts[0], repetitions: 0, masteredVariants: [] };
+for (let i = 0; i < 50; i++) {
+  const guidedPmRep2 = selectGuidedTaskVariant({ ...guidedPmFresh, repetitions: 2, masteredVariants: ['add'] });
+  assert.strictEqual(guidedPmRep2, 'gap_add_b', 'Geführt PM rep=2 -> Lückenaufgabe a + ? = c');
+  const guidedPmAllMastered = selectGuidedTaskVariant({
+    ...guidedPmFresh,
+    repetitions: 5,
+    masteredVariants: ['add', 'gap_add_b', 'sub'],
+  });
+  assert.ok(
+    guidedPmAllMastered === 'add' || guidedPmAllMastered === 'gap_add_b' || guidedPmAllMastered === 'sub',
+    `Geführt PM Voll-Mix darf kein ? vorne erzeugen, erhalten: ${guidedPmAllMastered}`
+  );
+}
 
 console.log('✓ Test 3 bestanden: Freier Modus (Lücken vor Geteilt/Minus) & Geführte Progression funktionieren.');
 
