@@ -30,6 +30,7 @@
     "workbox-window": "^7.4.1"
   },
   "dependencies": {
-    "@capacitor/core": "^9.1.0"
+    "@capacitor/core": "^9.1.0",
+    "@capawesome/capacitor-app-update": "^9.0.0"
   }
 }

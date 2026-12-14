@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { checkAndPromptAndroidUpdate } from './lib/appUpdate';
   import { playKeyTap } from './lib/audio';
   import {
     buildChapterSessionQueueV3,
@@ -96,6 +97,10 @@
   let accessibleFacts = $derived<FactFamily[]>(scopedPool.accessibleFacts);
   let unlockedWorldCount = $derived(scopedPool.unlockedWorldCount);
   let masteredAreas = $derived(getMasteredAreaSetV3(facts, gameMode));
+
+  onMount(() => {
+    void checkAndPromptAndroidUpdate();
+  });
 
   function persistAll(nextProfiles: UserProfileV3[], nextActiveId: string) {
     profiles = nextProfiles;
