@@ -43,9 +43,34 @@ export interface QueuedTaskV3 {
   variant: TaskVariant;
 }
 
+export interface AreaOptionV3 {
+  id: WorldNumber;
+  title: string;
+}
+
+const MULT_AREA_OPTIONS: AreaOptionV3[] = [
+  { id: 1, title: 'Leichte Reihen (1er, 2er, 5er, 10er)' },
+  { id: 2, title: 'Mittlere Reihen (3er & 4er)' },
+  { id: 3, title: 'Profi-Reihen (6er, 7er, 8er, 9er)' },
+];
+
+const PM_AREA_OPTIONS: AreaOptionV3[] = [
+  { id: 1, title: 'Zahlenraum bis 10' },
+  { id: 2, title: 'Starke Helfer bis 20 (10+, 5+ und Verdoppeln)' },
+  { id: 3, title: 'Zehnerübergang' },
+];
+
+export function getAreaOptions(gameMode: GameMode): AreaOptionV3[] {
+  return gameMode === 'mult' ? MULT_AREA_OPTIONS : PM_AREA_OPTIONS;
+}
+
+export function getAreaTitle(gameMode: GameMode, area: WorldNumber): string {
+  return getAreaOptions(gameMode).find((a) => a.id === area)?.title ?? '';
+}
+
 export function getFactWorld(fact: FactFamily): 1 | 2 | 3 {
   if (fact.mode === 'mult') {
-    // Stufe 1: Kernreihen 1, 2, 5, 10 (Gitter-Achsen)
+    // Bereich 1: Leichte Reihen (1, 2, 5, 10) – 64 Aufgaben
     if (
       fact.a === 1 ||
       fact.a === 2 ||
@@ -58,27 +83,31 @@ export function getFactWorld(fact: FactFamily): 1 | 2 | 3 {
     ) {
       return 1;
     }
-    // Stufe 2: Forscherreihen (3 & 4)
+    // Bereich 2: Mittlere Reihen (3 & 4) – 20 Aufgaben
     if (fact.a === 3 || fact.a === 4 || fact.b === 3 || fact.b === 4) {
       return 2;
     }
-    // Stufe 3: Königsaufgaben (Reihen 6, 7, 8, 9)
+    // Bereich 3: Profi-Reihen (6, 7, 8, 9) – 16 Aufgaben
     return 3;
-  } else {
-    // Stufe 1 (Zahlen-Held): Alle Aufgaben bis 10 + 10er + 5er + Verdopplung (76 Fakten)
-    if (
-      fact.c <= 10 ||
-      fact.a === 10 ||
-      fact.b === 10 ||
-      fact.a === 5 ||
-      fact.b === 5 ||
-      fact.a === fact.b
-    ) {
-      return 1;
-    }
-    // Stufe 2 (Zahlen-Held): Rest (24 Fakten)
+  }
+
+  // Zahlen-Held (plusminus) – 3 überschneidungsfreie Bereiche (45 / 31 / 24 = 100 Aufgaben)
+  // Bereich 1: Zahlenraum bis 10 (45 Aufgaben)
+  if (fact.c <= 10) {
+    return 1;
+  }
+  // Bereich 2: Starke Helfer bis 20 (10+, 5+ und Verdoppeln) (31 Aufgaben)
+  if (
+    fact.a === 10 ||
+    fact.b === 10 ||
+    fact.a === 5 ||
+    fact.b === 5 ||
+    fact.a === fact.b
+  ) {
     return 2;
   }
+  // Bereich 3: Zehnerübergang (24 Aufgaben)
+  return 3;
 }
 
 export function getWorldChaptersV3(
@@ -89,7 +118,7 @@ export function getWorldChaptersV3(
     return [
       buildMultChapterV3(
         'mult_1',
-        '1er-, 2er-, 5er- & 10er-Reihe',
+        getAreaTitle('mult', 1),
         '🏝️',
         'Kernreihen 1, 2, 5, 10 (64 Aufgaben)',
         facts.filter((f) => getFactWorld(f) === 1),
@@ -99,9 +128,9 @@ export function getWorldChaptersV3(
       ),
       buildMultChapterV3(
         'mult_2',
-        '3er- & 4er-Reihe',
+        getAreaTitle('mult', 2),
         '🌋',
-        'Forscherreihen 3 & 4 (20 Aufgaben)',
+        'Reihen 3 & 4 (20 Aufgaben)',
         facts.filter((f) => getFactWorld(f) === 2),
         'Reihen 3 & 4 malnehmen (z. B. 3 · 7, 4 · 8)',
         'Lückenaufgaben (z. B. 4 · ? = 28)',
@@ -109,47 +138,75 @@ export function getWorldChaptersV3(
       ),
       buildMultChapterV3(
         'mult_3',
-        '6er-, 7er-, 8er- & 9er-Reihe',
+        getAreaTitle('mult', 3),
         '🏰',
-        'Königsaufgaben 6, 7, 8, 9 (16 Aufgaben)',
+        'Reihen 6, 7, 8, 9 (16 Aufgaben)',
         facts.filter((f) => getFactWorld(f) === 3),
-        'Königsreihen malnehmen (z. B. 7 · 8)',
+        'Profi-Reihen malnehmen (z. B. 7 · 8)',
         'Meister-Lücken (z. B. 7 · ? = 56)',
         'Schwere Geteiltaufgaben (z. B. 56 : 7)'
       ),
     ];
   }
 
-  // plusminus (Zahlen-Held) – 2 Bereiche, 100% lückenlose Abdeckung!
+  // Zahlen-Held (plusminus) – 3 Bereiche (45 / 31 / 24 = 100 Aufgaben)
   return [
     buildPlusMinusChapterV3(
       'pm_1',
-      'Aufgaben bis 10 & Kernaufgaben',
+      getAreaTitle('plusminus', 1),
       '🏝️',
-      'Alle bis 10, 10er, 5er & Verdoppeln (76 Aufgaben)',
+      'Alle Zerlegungen bis 10 inkl. Verliebte Zahlen (45 Aufgaben)',
       facts.filter((f) => getFactWorld(f) === 1),
-      'Kernaufgaben Plus (z. B. 3 + 4, 10 + 4, 6 + 6)',
+      'Plus bis 10 (z. B. 3 + 4, 3 + 7)',
       'Ergänzen & Lücken (z. B. 3 + ? = 10)',
-      'Umkehraufgaben Minus (z. B. 14 − 4, 10 − 3)'
+      'Minus bis 10 (z. B. 10 − 3)'
     ),
     buildPlusMinusChapterV3(
       'pm_2',
-      'Weitere Aufgaben bis 20',
-      '🚀',
-      'Alle weiteren Plus- & Minusaufgaben bis 20 (24 Aufgaben)',
+      getAreaTitle('plusminus', 2),
+      '🧭',
+      '10+, 5+ und Verdoppeln über 10 (31 Aufgaben)',
       facts.filter((f) => getFactWorld(f) === 2),
-      'Weitere Plusaufgaben (z. B. 8 + 4, 7 + 6)',
+      'Starke Helfer Plus (z. B. 10 + 4, 5 + 8, 7 + 7)',
+      'Lückenaufgaben (z. B. 7 + ? = 14)',
+      'Minusaufgaben (z. B. 14 − 7)'
+    ),
+    buildPlusMinusChapterV3(
+      'pm_3',
+      getAreaTitle('plusminus', 3),
+      '🚀',
+      'Aufgaben über 10 mit Zehnerübergang (24 Aufgaben)',
+      facts.filter((f) => getFactWorld(f) === 3),
+      'Zehnerübergang Plus (z. B. 6 + 7, 8 + 9)',
       'Meister-Lücken (z. B. 8 + ? = 12)',
-      'Minusaufgaben (z. B. 12 − 4, 13 − 6)'
+      'Zehnerübergang Minus (z. B. 12 − 4, 13 − 6)'
     ),
   ];
 }
 
 /**
+ * Liefert die Menge aller Bereiche (1..3), deren Grundaufgaben (Plus bzw. Mal)
+ * zu mindestens 80% sicher beherrscht werden (`stars >= 1`).
+ */
+export function getMasteredAreaSetV3(
+  facts: FactFamily[],
+  mode: GameMode
+): Set<WorldNumber> {
+  const chapters = getWorldChaptersV3(facts, mode);
+  const mastered = new Set<WorldNumber>();
+  chapters.forEach((ch, idx) => {
+    if (ch.stars >= 1) {
+      mastered.add((idx + 1) as WorldNumber);
+    }
+  });
+  return mastered;
+}
+
+/**
  * Bestimmt den didaktisch freigeschalteten Fakten-Pool:
- * - Bereich 1 ist immer aktiv (Kernreihen 1, 2, 5, 10 bzw. Aufgaben bis 10).
- * - Bereich 2 schaltet sich erst frei, wenn Bereich 1 komplett gefestigt ist (Grund-, Lücken- & Umkehraufgaben -> stars === 3).
- * - Bereich 3 schaltet sich erst frei, wenn Bereich 1 und Bereich 2 komplett gefestigt sind.
+ * - Bereich 1 ist immer aktiv.
+ * - Bereich 2 schaltet sich automatisch frei, sobald Bereich 1 sicher beherrscht wird (`stars >= 1`).
+ * - Bereich 3 schaltet sich automatisch frei, sobald Bereich 1 und Bereich 2 sicher beherrscht werden (`stars >= 1`).
  * - Im Freien Modus sind sofort alle 100 Aufgaben zugänglich.
  */
 export function getAccessibleFactsPoolV3(
@@ -171,12 +228,12 @@ export function getAccessibleFactsPoolV3(
   const rawList: FactFamily[] = [...chapters[0].facts];
   let unlockedWorldCount = 1;
 
-  if (chapters.length >= 2 && chapters[0].stars >= 3) {
+  if (chapters.length >= 2 && chapters[0].stars >= 1) {
     rawList.push(...chapters[1].facts);
     unlockedWorldCount = 2;
   }
 
-  if (chapters.length >= 3 && chapters[0].stars >= 3 && chapters[1].stars >= 3) {
+  if (chapters.length >= 3 && chapters[0].stars >= 1 && chapters[1].stars >= 1) {
     rawList.push(...chapters[2].facts);
     unlockedWorldCount = 3;
   }
@@ -194,10 +251,22 @@ export function getAccessibleFactsPoolV3(
 }
 
 /**
- * Prüft im Geführten Modus, ob eine Faktenfamilie noch nicht alle 3 Stufen
- * (Grundaufgabe, Lückenaufgabe, Umkehraufgabe) gefestigt hat.
+ * Prüft im Geführten Modus, ob eine Faktenfamilie noch ungefestigt ist:
+ * - Bei reinem Plus/Mal (`allowGapAndInverse = false`): Grundaufgabe noch nicht sicher gelöst.
+ * - Bei aktivierten Lücken & Minus/Geteilt (`allowGapAndInverse = true`): alle 3 Formen gefestigt.
  */
-export function isGuidedFactUnmasteredV3(fact: FactFamily): boolean {
+export function isGuidedFactUnmasteredV3(
+  fact: FactFamily,
+  allowGapAndInverse = false
+): boolean {
+  const baseVar = fact.mode === 'mult' ? 'mult' : 'add';
+  if (!allowGapAndInverse) {
+    return (
+      fact.totalAttempts === 0 ||
+      fact.repetitions < 1 ||
+      !fact.masteredVariants.includes(baseVar)
+    );
+  }
   const inverseVar = fact.mode === 'mult' ? 'div' : 'sub';
   const hasGap = fact.masteredVariants.some((v) => v.startsWith('gap_'));
   const hasInverse = fact.masteredVariants.includes(inverseVar);
@@ -223,8 +292,8 @@ export function isOperationUnmasteredV3(
 }
 
 /**
- * Normalisiert einen Stufen-Scope (`1 | 2 | 3 | 'all' | WorldNumber[]`) auf ein sortiertes
- * Array aktiver, freigeschalteter Stufen (mindestens 1 Stufe).
+ * Normalisiert einen Bereichs-Scope (`1 | 2 | 3 | 'all' | WorldNumber[]`) auf ein sortiertes
+ * Array aktiver, freigeschalteter Bereiche (mindestens 1 Bereich).
  */
 export function normalizeWorldScope(
   scope: PracticeWorldScope | undefined,
@@ -258,15 +327,12 @@ export function formatWorldScopeSummary(
   gameMode: GameMode
 ): string {
   if (worlds.length === 1) {
-    const w = worlds[0];
-    if (w === 1) return gameMode === 'mult' ? '1er-, 2er-, 5er- & 10er-Reihe' : 'Aufgaben bis 10 & Kernaufgaben';
-    if (w === 2) return gameMode === 'mult' ? '3er- & 4er-Reihe' : 'Weitere Aufgaben bis 20';
-    return '6er-, 7er-, 8er- & 9er-Reihe';
+    return getAreaTitle(gameMode, worlds[0]);
   }
-  if (worlds.length === 2 && gameMode === 'mult') {
-    return 'Kern- & Forscherreihen';
+  if (worlds.length === 3) {
+    return 'Alle Bereiche';
   }
-  return 'Alle Aufgaben';
+  return worlds.map((w) => getAreaTitle(gameMode, w)).join(' & ');
 }
 
 /**

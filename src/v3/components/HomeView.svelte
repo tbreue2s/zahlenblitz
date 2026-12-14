@@ -1,6 +1,11 @@
 <script lang="ts">
   import { playKeyTap, playSuccessSound } from '../lib/audio';
-  import type { WorldChapterV3 } from '../lib/chapters';
+  import {
+    getAreaOptions,
+    getAreaTitle,
+    normalizeWorldScope,
+    type WorldChapterV3,
+  } from '../lib/chapters';
   import { normalizePracticeOperations } from '../lib/generator';
   import { ALL_STICKERS } from '../lib/stickers';
   import {
@@ -15,8 +20,10 @@
     GameMode,
     OperationKind,
     PracticeOperation,
+    PracticeWorldScope,
     UserProfileV3,
     UserStatsV3,
+    WorldNumber,
   } from '../lib/types';
   import ParentalGateModal from './ParentalGateModal.svelte';
   import GuideModal from './GuideModal.svelte';
@@ -34,11 +41,16 @@
     timeFeedbackEnabled?: boolean;
     highlightStars?: boolean;
     practiceOperation?: PracticeOperation;
+    practiceWorldScope?: PracticeWorldScope;
+    unlockedWorldCount?: number;
     freeModeDerive?: boolean;
     onAcknowledgeStars?: () => void;
     onSelectOperation?: (op: PracticeOperation) => void;
+    onSelectWorldScope?: (scope: PracticeWorldScope) => void;
     onToggleFreeMode?: (freeMode: boolean) => void;
     onToggleFreeModeDerive?: (derive: boolean) => void;
+    onEnableGuidedGapAndInverse?: () => void;
+    onAcknowledgeMilestone?: (unlockedCount: number) => void;
     onSelectProfile: (id: string) => void;
     onToggleSound: () => void;
     onToggleTimeFeedback?: () => void;
@@ -70,11 +82,16 @@
     timeFeedbackEnabled = true,
     highlightStars = false,
     practiceOperation = 'base',
+    practiceWorldScope = 'all',
+    unlockedWorldCount = 1,
     freeModeDerive = false,
     onAcknowledgeStars,
     onSelectOperation,
+    onSelectWorldScope,
     onToggleFreeMode,
     onToggleFreeModeDerive,
+    onEnableGuidedGapAndInverse,
+    onAcknowledgeMilestone,
     onSelectProfile,
     onToggleSound,
     onToggleTimeFeedback,
@@ -127,6 +144,25 @@
   );
 
   let activeOps = $derived(normalizePracticeOperations(practiceOperation));
+  let areaOptions = $derived(getAreaOptions(gameMode));
+  let activeAreas = $derived(normalizeWorldScope(practiceWorldScope, 3, true));
+
+  let acknowledgedMilestone = $derived(stats.acknowledgedUnlockedWorld ?? 1);
+  let showMilestoneModal = $derived(
+    !isFreeMode &&
+      !isProgressPaused &&
+      unlockedWorldCount > acknowledgedMilestone &&
+      unlockedWorldCount >= 2
+  );
+  let newlyUnlockedTitle = $derived(
+    getAreaTitle(gameMode, Math.min(3, unlockedWorldCount) as WorldNumber)
+  );
+  let masteredPreviousTitle = $derived(
+    getAreaTitle(gameMode, Math.max(1, unlockedWorldCount - 1) as WorldNumber)
+  );
+  let guidedGapAndInverseEnabled = $derived(
+    Boolean(stats.guidedIncludeGapAndInverse)
+  );
 
   function toggleOperation(kind: OperationKind) {
     if (activeOps.includes(kind)) {
@@ -138,6 +174,22 @@
       playKeyTap(soundEnabled);
       const order: OperationKind[] = ['base', 'gap', 'inverse'];
       onSelectOperation?.(order.filter((k) => k === kind || activeOps.includes(k)));
+    }
+  }
+
+  function toggleArea(areaId: WorldNumber) {
+    if (activeAreas.includes(areaId)) {
+      // Guardrail: Mindestens ein Bereich bleibt immer aktiv
+      if (activeAreas.length <= 1) return;
+      playKeyTap(soundEnabled);
+      const next = activeAreas.filter((a) => a !== areaId);
+      onSelectWorldScope?.(next);
+    } else {
+      playKeyTap(soundEnabled);
+      const next = ([1, 2, 3] as WorldNumber[]).filter(
+        (a) => a === areaId || activeAreas.includes(a)
+      );
+      onSelectWorldScope?.(next.length === 3 ? 'all' : next);
     }
   }
 
@@ -402,6 +454,30 @@
           {/each}
         </div>
 
+        <!-- Bereiche im Freien Modus (Multi-Select-Toggles, mind. 1 aktiv) -->
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Bereiche kombinieren">
+          {#each areaOptions as area (area.id)}
+            {@const isSelectedArea = activeAreas.includes(area.id)}
+            <button
+              type="button"
+              onclick={() => toggleArea(area.id)}
+              aria-pressed={isSelectedArea}
+              class="flex-auto py-2 px-2.5 rounded-2xl border flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 {
+                isSelectedArea
+                  ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff] shadow-2xs'
+                  : 'bg-[#f6f7f9] dark:bg-white/[0.06] border-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white opacity-80 hover:opacity-100'
+              }"
+            >
+              <span class="text-xs font-extrabold leading-tight text-center">
+                {area.title}
+              </span>
+              {#if isSelectedArea}
+                <span class="text-[10px] font-black leading-none shrink-0" aria-hidden="true">✓</span>
+              {/if}
+            </button>
+          {/each}
+        </div>
+
         <!-- Herleiten-Toggle im Freien Modus (Standard: aus) -->
         <button
           type="button"
@@ -639,6 +715,76 @@
       >
         Super, verstanden! 👏
       </button>
+    </div>
+  </div>
+{/if}
+
+<!-- MEILENSTEIN-MODAL IM GEFÜHRTEN MODUS -->
+{#if showMilestoneModal}
+  <div
+    use:scrollLock
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in select-none overscroll-contain"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Meilenstein erreicht"
+    tabindex="-1"
+    onclick={(e) => {
+      if (e.target === e.currentTarget) onAcknowledgeMilestone?.(unlockedWorldCount);
+    }}
+    onkeydown={(e) => {
+      if (e.key === 'Escape') onAcknowledgeMilestone?.(unlockedWorldCount);
+    }}
+  >
+    <div class="bg-white dark:bg-[#1c1c1e] w-full max-w-sm rounded-3xl p-6 border-2 border-[#0a6cff]/30 dark:border-[#4c9aff]/40 shadow-2xl text-center space-y-4 animate-scale-up">
+      <div class="text-5xl">🎉</div>
+      <div class="space-y-1.5">
+        <h3 class="text-lg font-black text-slate-900 dark:text-white m-0">
+          Meilenstein erreicht!
+        </h3>
+        <p class="text-xs text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
+          Du beherrschst <strong>„{masteredPreviousTitle}“</strong> sicher! Jetzt ist auch <strong>„{newlyUnlockedTitle}“</strong> freigeschaltet.
+        </p>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 m-0 leading-relaxed">
+          Neue Aufgaben starten weiterhin erst einmal als reines {gameMode === 'mult' ? 'Mal' : 'Plus'}.
+        </p>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        {#if !guidedGapAndInverseEnabled}
+          <button
+            type="button"
+            onclick={() => {
+              playSuccessSound(soundEnabled, true);
+              onEnableGuidedGapAndInverse?.();
+              onAcknowledgeMilestone?.(unlockedWorldCount);
+            }}
+            class="w-full py-2.5 px-4 rounded-xl bg-[#0a6cff] hover:bg-[#2b7fff] dark:bg-[#4c9aff] dark:hover:bg-[#6aaeff] dark:text-[#00112b] text-white font-extrabold text-xs shadow-sm transition cursor-pointer border-none"
+          >
+            🧩 Lücken &amp; {gameMode === 'mult' ? 'Geteilt' : 'Minus'} für gefestigte Bereiche dazuschalten
+          </button>
+          <button
+            type="button"
+            onclick={() => {
+              playKeyTap(soundEnabled);
+              onAcknowledgeMilestone?.(unlockedWorldCount);
+            }}
+            class="w-full py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-extrabold text-xs transition cursor-pointer border-none"
+          >
+            Erstmal bei reinem {gameMode === 'mult' ? 'Mal' : 'Plus'} bleiben ✓
+          </button>
+        {:else}
+          <button
+            type="button"
+            onclick={() => {
+              playSuccessSound(soundEnabled, false);
+              onAcknowledgeMilestone?.(unlockedWorldCount);
+            }}
+            class="w-full py-2.5 px-4 rounded-xl bg-[#0a6cff] hover:bg-[#2b7fff] dark:bg-[#4c9aff] dark:hover:bg-[#6aaeff] dark:text-[#00112b] text-white font-extrabold text-xs shadow-sm transition cursor-pointer border-none"
+          >
+            Super, weiter üben! ✓
+          </button>
+        {/if}
+      </div>
     </div>
   </div>
 {/if}

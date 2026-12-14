@@ -4,7 +4,9 @@
   import {
     buildChapterSessionQueueV3,
     buildDeriveSessionQueueV3,
-    getAccessibleFactsPoolV3,
+    getFactWorld,
+    getMasteredAreaSetV3,
+    getScopedFactsV3,
     getWorldChaptersV3,
     type QueuedTaskV3,
     type WorldChapterV3,
@@ -74,12 +76,24 @@
   let practiceOperation = $derived<PracticeOperation>(
     stats.practiceOperation ?? 'base'
   );
-  let freeModeDerive = $derived(stats.freeModeDerive ?? false);
-  let isFreeMode = $derived(activeProfile.freeWorldChoice ?? false);
-  let scopedPool = $derived(
-    getAccessibleFactsPoolV3(facts, gameMode, isFreeMode)
+  let practiceWorldScope = $derived<PracticeWorldScope>(
+    stats.practiceWorldScope ?? 'all'
   );
-  let scopedFacts = $derived<FactFamily[]>(scopedPool.accessibleFacts);
+  let freeModeDerive = $derived(stats.freeModeDerive ?? false);
+  let guidedIncludeGapAndInverse = $derived(
+    Boolean(stats.guidedIncludeGapAndInverse)
+  );
+  let isFreeMode = $derived(activeProfile.freeWorldChoice ?? false);
+  let activeScopeForPool = $derived<PracticeWorldScope>(
+    isFreeMode ? practiceWorldScope : 'all'
+  );
+  let scopedPool = $derived(
+    getScopedFactsV3(facts, gameMode, isFreeMode, activeScopeForPool)
+  );
+  let scopedFacts = $derived<FactFamily[]>(scopedPool.scopedFacts);
+  let accessibleFacts = $derived<FactFamily[]>(scopedPool.accessibleFacts);
+  let unlockedWorldCount = $derived(scopedPool.unlockedWorldCount);
+  let masteredAreas = $derived(getMasteredAreaSetV3(facts, gameMode));
 
   function persistAll(nextProfiles: UserProfileV3[], nextActiveId: string) {
     profiles = nextProfiles;
@@ -141,11 +155,46 @@
     }));
   }
 
+  function handleSelectWorldScope(nextScope: PracticeWorldScope) {
+    updateActiveModeStats((mStats) => ({
+      ...mStats,
+      practiceWorldScope: nextScope,
+    }));
+  }
+
+  function handleAcknowledgeMilestone(unlockedCount: number) {
+    updateActiveModeStats((mStats) => ({
+      ...mStats,
+      acknowledgedUnlockedWorld: Math.max(
+        mStats.acknowledgedUnlockedWorld ?? 1,
+        unlockedCount
+      ),
+    }));
+  }
+
   function handleToggleFreeModeDerive(nextDerive: boolean) {
     updateActiveModeStats((mStats) => ({
       ...mStats,
       freeModeDerive: nextDerive,
     }));
+  }
+
+  function handleSetProfileGuidedGapAndInverse(profileId: string, enabled: boolean) {
+    const next = profiles.map((p) => {
+      if (p.id !== profileId) return p;
+      const mode = p.activeGameMode ?? 'mult';
+      if (mode === 'mult') {
+        return {
+          ...p,
+          multStats: { ...p.multStats, guidedIncludeGapAndInverse: enabled },
+        };
+      }
+      return {
+        ...p,
+        plusMinusStats: { ...p.plusMinusStats, guidedIncludeGapAndInverse: enabled },
+      };
+    });
+    persistAll(next, activeProfileId);
   }
 
   function handleSetProfileTimeFeedback(profileId: string, enabled: boolean) {
@@ -188,8 +237,9 @@
         Date.now(),
         isFreeMode,
         practiceOperation,
-        'all',
-        freeModeDerive
+        activeScopeForPool,
+        freeModeDerive,
+        guidedIncludeGapAndInverse
       ),
       { type: 'daily' }
     );
@@ -201,7 +251,9 @@
         scopedFacts,
         stats.sessionSize,
         practiceOperation,
-        !isFreeMode
+        !isFreeMode,
+        guidedIncludeGapAndInverse,
+        masteredAreas
       ),
       { type: 'weakSpots' }
     );
@@ -297,24 +349,28 @@
   function handleStartRowSession(rowNumber: number) {
     startPracticeQueue(
       buildRowSessionQueueV3(
-        scopedFacts,
+        accessibleFacts,
         rowNumber,
         stats.sessionSize,
         practiceOperation,
-        !isFreeMode
+        !isFreeMode,
+        guidedIncludeGapAndInverse,
+        masteredAreas
       ),
       { type: 'row', rowNumber }
     );
   }
 
   function handlePracticeFact(fact: FactFamily) {
+    const allowGapAndInverse =
+      guidedIncludeGapAndInverse && masteredAreas.has(getFactWorld(fact));
     startPracticeQueue(
       [
         {
           fact,
           variant: isFreeMode
             ? selectTaskVariant(fact, practiceOperation)
-            : selectGuidedTaskVariant(fact),
+            : selectGuidedTaskVariant(fact, allowGapAndInverse),
         },
       ],
       { type: 'fact', factId: fact.id }
@@ -528,15 +584,15 @@
     const next = profiles.map((p) => {
       if (p.id !== profileId) return p;
       const nextMultScope: PracticeWorldScope | undefined = freeChoice
-        ? 'all'
-        : p.multStats.practiceWorldScope === 'all'
-          ? 1
-          : p.multStats.practiceWorldScope;
+        ? (p.multStats.practiceWorldScope === 1 || !p.multStats.practiceWorldScope
+            ? 'all'
+            : p.multStats.practiceWorldScope)
+        : p.multStats.practiceWorldScope;
       const nextPmScope: PracticeWorldScope | undefined = freeChoice
-        ? 'all'
-        : p.plusMinusStats.practiceWorldScope === 'all'
-          ? 1
-          : p.plusMinusStats.practiceWorldScope;
+        ? (p.plusMinusStats.practiceWorldScope === 1 || !p.plusMinusStats.practiceWorldScope
+            ? 'all'
+            : p.plusMinusStats.practiceWorldScope)
+        : p.plusMinusStats.practiceWorldScope;
       return {
         ...p,
         freeWorldChoice: freeChoice,
@@ -581,11 +637,16 @@
       {timeFeedbackEnabled}
       {highlightStars}
       {practiceOperation}
+      {practiceWorldScope}
+      {unlockedWorldCount}
       {freeModeDerive}
       onAcknowledgeStars={() => (highlightStars = false)}
       onSelectOperation={handleSelectOperation}
+      onSelectWorldScope={handleSelectWorldScope}
       onToggleFreeMode={(freeMode) => handleToggleFreeWorldChoice(activeProfile.id, freeMode)}
       onToggleFreeModeDerive={handleToggleFreeModeDerive}
+      onEnableGuidedGapAndInverse={() => handleSetProfileGuidedGapAndInverse(activeProfile.id, true)}
+      onAcknowledgeMilestone={handleAcknowledgeMilestone}
       onSelectProfile={handleSelectProfile}
       onToggleSound={handleToggleSound}
       onToggleTimeFeedback={handleToggleTimeFeedback}
@@ -655,7 +716,8 @@
       onToggleSound={handleToggleSound}
       freeWorldChoice={isFreeMode}
       {practiceOperation}
-      practiceWorldScope="all"
+      practiceWorldScope={activeScopeForPool}
+      {guidedIncludeGapAndInverse}
       onRecordHighscore={handleRecordHighscore}
       onAddStars={handleAddStars}
       onBack={() => (currentScreen = 'home')}
@@ -673,6 +735,7 @@
       activeProfileId={activeProfile.id}
       onSwitchProfileGameMode={handleSwitchProfileGameMode}
       onToggleFreeWorldChoice={handleToggleFreeWorldChoice}
+      onToggleGuidedGapAndInverse={handleSetProfileGuidedGapAndInverse}
       onToggleTrackProgress={handleToggleTrackProgress}
       onToggleTimeFeedback={handleSetProfileTimeFeedback}
       onSelectProfile={handleSelectProfile}

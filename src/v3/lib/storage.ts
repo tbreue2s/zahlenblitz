@@ -9,6 +9,7 @@ import { checkHasV2Data, importProfilesFromV2 } from './migration';
 import { getFactVisualStatus } from './sm2';
 import {
   getFactWorld,
+  getMasteredAreaSetV3,
   getScopedFactsV3,
   isGuidedFactUnmasteredV3,
   isOperationUnmasteredV3,
@@ -19,8 +20,10 @@ import type {
   GameMode,
   PracticeOperation,
   PracticeWorldScope,
+  TaskVariant,
   UserProfileV3,
   UserStatsV3,
+  WorldNumber,
 } from './types';
 
 export const V3_PROFILES_STORAGE_KEY = 'v3_profiles';
@@ -65,6 +68,7 @@ export function getDefaultStatsV3(): UserStatsV3 {
     practiceOperation: 'base',
     practiceWorldScope: 1,
     acknowledgedUnlockedWorld: 1,
+    guidedIncludeGapAndInverse: false,
   };
 }
 
@@ -261,6 +265,7 @@ export function loadV3ProfilesAndActiveId(): {
               ...p.multStats,
               practiceOperation: p.multStats.practiceOperation ?? ('base' as const),
               freeModeDerive: p.multStats.freeModeDerive ?? false,
+              guidedIncludeGapAndInverse: p.multStats.guidedIncludeGapAndInverse ?? false,
             },
             multFacts: (p.multFacts ?? []).map((f) => ({
               ...f,
@@ -270,6 +275,7 @@ export function loadV3ProfilesAndActiveId(): {
               ...p.plusMinusStats,
               practiceOperation: p.plusMinusStats.practiceOperation ?? ('base' as const),
               freeModeDerive: p.plusMinusStats.freeModeDerive ?? false,
+              guidedIncludeGapAndInverse: p.plusMinusStats.guidedIncludeGapAndInverse ?? false,
             },
             plusMinusFacts: (p.plusMinusFacts ?? []).map((f) => ({
               ...f,
@@ -459,7 +465,7 @@ export function orderUnlearnedFactsV3(
     } else {
       // plusminus (Zahlen-Held)
       if (stageNum === 1) {
-        // Ausgewogener Mix: Verdoppeln, Partner zur 10, Fast-Verdoppeln, Zerlegungen
+        // Bereich 1 (Zahlenraum bis 10): Verdoppeln, Partner zur 10, Fast-Verdoppeln, Zerlegungen
         const bDoubles = facts.filter((f) => f.a === f.b);
         const bTens = facts.filter((f) => f.c === 10 && f.a !== f.b);
         const bNear = facts.filter((f) => Math.abs(f.a - f.b) === 1);
@@ -468,12 +474,20 @@ export function orderUnlearnedFactsV3(
         );
         return roundRobin([bDoubles, bTens, bNear, bRest]);
       } else if (stageNum === 2) {
-        // Zehnerbündel (10+x / x+10), Verdoppeln > 10, Fast-Verdoppeln
+        // Bereich 2 (Starke Helfer bis 20): 10+, 5+ und Verdoppeln
         const bTens = facts.filter((f) => f.a === 10 || f.b === 10);
-        const bDoubles = facts.filter((f) => f.a === f.b && !bTens.includes(f));
-        const bRest = facts.filter((f) => !bTens.includes(f) && !bDoubles.includes(f));
-        return roundRobin([bTens, bDoubles, bRest]);
+        const bFives = facts.filter(
+          (f) => (f.a === 5 || f.b === 5) && !bTens.includes(f)
+        );
+        const bDoubles = facts.filter(
+          (f) => f.a === f.b && !bTens.includes(f) && !bFives.includes(f)
+        );
+        const bRest = facts.filter(
+          (f) => !bTens.includes(f) && !bFives.includes(f) && !bDoubles.includes(f)
+        );
+        return roundRobin([bTens, bFives, bDoubles, bRest]);
       } else {
+        // Bereich 3 (Zehnerübergang)
         return [...facts].sort(() => Math.random() - 0.5);
       }
     }
@@ -492,11 +506,27 @@ export function orderUnlearnedFactsV3(
   return [...s1, ...s2, ...s3];
 }
 
+function pickSessionVariant(
+  fact: FactFamily,
+  guided: boolean,
+  operation: PracticeOperation,
+  guidedIncludeGapAndInverse: boolean,
+  masteredAreas: Set<WorldNumber>
+): TaskVariant {
+  if (!guided) {
+    return selectTaskVariant(fact, operation);
+  }
+  const allowGapAndInverse =
+    guidedIncludeGapAndInverse && masteredAreas.has(getFactWorld(fact));
+  return selectGuidedTaskVariant(fact, allowGapAndInverse);
+}
+
 /**
  * Erstellt die Tagesmission (Daily Session Queue):
- * - Im Geführten Modus (`freeMode = false`): respektiert freigeschaltete Bereiche
- *   und steigert Aufgabenarten vollautomatisch (Grundaufgabe → Lücken → Umkehraufgabe).
- * - Im Freien Modus (`freeMode = true`): alle 100 Aufgaben aktiv, nutzt die gewählte Rechenart.
+ * - Im Geführten Modus (`freeMode = false`): respektiert freigeschaltete Bereiche;
+ *   startet mit reinen Plus/Mal-Aufgaben und nimmt Lücken/Umkehrung nur für gefestigte Bereiche dazu,
+ *   wenn `guidedIncludeGapAndInverse` aktiv ist.
+ * - Im Freien Modus (`freeMode = true`): alle 100 Aufgaben aktiv, nutzt gewählte Bereiche & Rechenart.
  */
 export function buildDailySessionQueueV3(
   facts: FactFamily[],
@@ -505,7 +535,8 @@ export function buildDailySessionQueueV3(
   freeMode = false,
   operation: PracticeOperation = 'base',
   stageScope?: PracticeWorldScope,
-  preferDeriveFacts = false
+  preferDeriveFacts = false,
+  guidedIncludeGapAndInverse = false
 ): QueuedTaskV3[] {
   const mode = facts[0]?.mode ?? 'mult';
   const guided = !freeMode;
@@ -516,6 +547,9 @@ export function buildDailySessionQueueV3(
     freeMode,
     effectiveRequestedScope
   );
+  const masteredAreas = guided
+    ? getMasteredAreaSetV3(facts, mode)
+    : new Set<WorldNumber>();
   const candidateFacts =
     freeMode && preferDeriveFacts && mode === 'mult'
       ? scopedFacts.filter((f) => isDerivableTask(f, 'mult'))
@@ -541,7 +575,10 @@ export function buildDailySessionQueueV3(
   // 2. Noch ungelöste/ungemeisterte Fakten im Scope
   const unlearnedRaw = activeFacts.filter((f) =>
     guided
-      ? isGuidedFactUnmasteredV3(f) && !dueIds.has(f.id)
+      ? isGuidedFactUnmasteredV3(
+          f,
+          guidedIncludeGapAndInverse && masteredAreas.has(getFactWorld(f))
+        ) && !dueIds.has(f.id)
       : isOperationUnmasteredV3(f, operation) && !dueIds.has(f.id)
   );
 
@@ -607,7 +644,13 @@ export function buildDailySessionQueueV3(
 
   const tasks: QueuedTaskV3[] = selectedFacts.map((fact) => ({
     fact,
-    variant: guided ? selectGuidedTaskVariant(fact) : selectTaskVariant(fact, operation),
+    variant: pickSessionVariant(
+      fact,
+      guided,
+      operation,
+      guidedIncludeGapAndInverse,
+      masteredAreas
+    ),
   }));
 
   return smartShuffleV3(tasks);
@@ -622,8 +665,14 @@ export function buildRowSessionQueueV3(
   targetNumber: number,
   sessionSize = 10,
   operation: PracticeOperation = 'base',
-  guided = false
+  guided = false,
+  guidedIncludeGapAndInverse = false,
+  masteredAreas?: Set<WorldNumber>
 ): QueuedTaskV3[] {
+  const mode = facts[0]?.mode ?? 'mult';
+  const resolvedMasteredAreas =
+    masteredAreas ?? (guided ? getMasteredAreaSetV3(facts, mode) : new Set<WorldNumber>());
+
   // Bevorzuge primär a === targetNumber (z. B. 7 × 1 .. 7 × 10), ergänze mit Tauschaufgaben (b === targetNumber)
   const primaryFacts = facts.filter((f) => f.a === targetNumber);
   const secondaryFacts = facts.filter((f) => f.b === targetNumber && f.a !== targetNumber);
@@ -636,7 +685,12 @@ export function buildRowSessionQueueV3(
     (f) => f.totalAttempts > 0 && (f.dueDate <= Date.now() || f.repetitions === 0)
   );
   const unlearned = pool.filter((f) =>
-    guided ? isGuidedFactUnmasteredV3(f) : isOperationUnmasteredV3(f, operation)
+    guided
+      ? isGuidedFactUnmasteredV3(
+          f,
+          guidedIncludeGapAndInverse && resolvedMasteredAreas.has(getFactWorld(f))
+        )
+      : isOperationUnmasteredV3(f, operation)
   );
   const mastered = pool.filter((f) => f.repetitions > 0);
 
@@ -671,7 +725,13 @@ export function buildRowSessionQueueV3(
 
   const tasks: QueuedTaskV3[] = selectedFacts.slice(0, sessionSize).map((fact) => ({
     fact,
-    variant: guided ? selectGuidedTaskVariant(fact) : selectTaskVariant(fact, operation),
+    variant: pickSessionVariant(
+      fact,
+      guided,
+      operation,
+      guidedIncludeGapAndInverse,
+      resolvedMasteredAreas
+    ),
   }));
 
   return smartShuffleV3(tasks);
@@ -710,10 +770,16 @@ export function buildWeakSpotsSessionQueueV3(
   facts: FactFamily[],
   sessionSize = 10,
   operation: PracticeOperation = 'base',
-  guided = false
+  guided = false,
+  guidedIncludeGapAndInverse = false,
+  masteredAreas?: Set<WorldNumber>
 ): QueuedTaskV3[] {
   const weakSpots = getWeakSpotFactsV3(facts);
   if (weakSpots.length === 0) return [];
+
+  const mode = facts[0]?.mode ?? 'mult';
+  const resolvedMasteredAreas =
+    masteredAreas ?? (guided ? getMasteredAreaSetV3(facts, mode) : new Set<WorldNumber>());
 
   const selectedFacts: FactFamily[] = [...weakSpots.slice(0, sessionSize)];
 
@@ -734,7 +800,13 @@ export function buildWeakSpotsSessionQueueV3(
 
   const tasks: QueuedTaskV3[] = selectedFacts.map((fact) => ({
     fact,
-    variant: guided ? selectGuidedTaskVariant(fact) : selectTaskVariant(fact, operation),
+    variant: pickSessionVariant(
+      fact,
+      guided,
+      operation,
+      guidedIncludeGapAndInverse,
+      resolvedMasteredAreas
+    ),
   }));
 
   return smartShuffleV3(tasks);
@@ -750,11 +822,15 @@ export function buildBlitzChallengeQueueV3(
   count = 60,
   freeMode = false,
   operation: PracticeOperation = 'base',
-  stageScope: PracticeWorldScope = 'all'
+  stageScope: PracticeWorldScope = 'all',
+  guidedIncludeGapAndInverse = false
 ): QueuedTaskV3[] {
   const mode = facts[0]?.mode ?? 'mult';
   const guided = !freeMode;
   const { scopedFacts } = getScopedFactsV3(facts, mode, freeMode, stageScope);
+  const masteredAreas = guided
+    ? getMasteredAreaSetV3(facts, mode)
+    : new Set<WorldNumber>();
 
   let pool = scopedFacts.filter((f) => f.repetitions >= 1);
   if (pool.length < 10) {
@@ -767,7 +843,13 @@ export function buildBlitzChallengeQueueV3(
     for (const fact of shuffled) {
       result.push({
         fact,
-        variant: guided ? selectGuidedTaskVariant(fact) : selectTaskVariant(fact, operation),
+        variant: pickSessionVariant(
+          fact,
+          guided,
+          operation,
+          guidedIncludeGapAndInverse,
+          masteredAreas
+        ),
       });
       if (result.length >= count) break;
     }

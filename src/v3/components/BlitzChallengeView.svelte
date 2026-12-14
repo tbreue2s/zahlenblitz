@@ -30,6 +30,7 @@
     freeWorldChoice?: boolean;
     practiceOperation?: PracticeOperation;
     practiceWorldScope?: PracticeWorldScope;
+    guidedIncludeGapAndInverse?: boolean;
     onRecordHighscore: (score: number) => void;
     onAddStars: (stars: number) => void;
     onBack: () => void;
@@ -43,6 +44,7 @@
     freeWorldChoice = false,
     practiceOperation = 'base',
     practiceWorldScope,
+    guidedIncludeGapAndInverse = false,
     onRecordHighscore,
     onAddStars,
     onBack,
@@ -159,7 +161,8 @@
           30,
           freeWorldChoice,
           practiceOperation,
-          practiceWorldScope
+          practiceWorldScope,
+          guidedIncludeGapAndInverse
         ),
       ];
       currentIndex++;
@@ -193,7 +196,8 @@
       80,
       freeWorldChoice,
       practiceOperation,
-      practiceWorldScope
+      practiceWorldScope,
+      guidedIncludeGapAndInverse
     );
     startTimer();
   }
@@ -204,7 +208,8 @@
       80,
       freeWorldChoice,
       practiceOperation,
-      practiceWorldScope
+      practiceWorldScope,
+      guidedIncludeGapAndInverse
     );
     startTimer();
   });

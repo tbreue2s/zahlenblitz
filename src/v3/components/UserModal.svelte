@@ -29,6 +29,7 @@
     onRestoreProfile: (prof: UserProfileV3) => void;
     onImportSuccess: (imported: UserProfileV3[]) => void;
     onToggleFreeWorldChoice?: (profileId: string, freeChoice: boolean) => void;
+    onToggleGuidedGapAndInverse?: (profileId: string, enabled: boolean) => void;
     onToggleTrackProgress?: (profileId: string, trackProgress: boolean) => void;
     onToggleTimeFeedback?: (profileId: string, enabled: boolean) => void;
     onClose: () => void;
@@ -45,6 +46,7 @@
     onRestoreProfile,
     onImportSuccess,
     onToggleFreeWorldChoice,
+    onToggleGuidedGapAndInverse,
     onToggleTrackProgress,
     onToggleTimeFeedback,
     onClose,
@@ -353,6 +355,7 @@
       {#each profiles as prof (prof.id)}
         {@const isCurrent = prof.id === activeProfileId}
         {@const profTimeFeedback = (prof.activeGameMode === 'mult' ? prof.multStats.timeFeedbackEnabled : prof.plusMinusStats.timeFeedbackEnabled) ?? true}
+        {@const profGuidedGapAndInverse = (prof.activeGameMode === 'mult' ? prof.multStats.guidedIncludeGapAndInverse : prof.plusMinusStats.guidedIncludeGapAndInverse) ?? false}
         <div class="p-3 rounded-2xl border transition space-y-2.5 {
           isCurrent
             ? 'bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-800'
@@ -485,6 +488,46 @@
               </button>
             </div>
           </div>
+
+          {#if !prof.freeWorldChoice}
+            <!-- Dezenter Schalter im Geführten Modus: Lücken & Minus/Geteilt für gefestigte Bereiche -->
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
+              <div>
+                <span class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 block">
+                  {prof.activeGameMode === 'mult' ? '🧩 Lücken & Geteilt' : '🧩 Lücken & Minus'}
+                </span>
+                <span class="text-[9px] text-slate-400 block">
+                  Für bereits gefestigte Bereiche dazuschalten
+                </span>
+              </div>
+              <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40 shrink-0">
+                <button
+                  type="button"
+                  onclick={() => onToggleGuidedGapAndInverse?.(prof.id, false)}
+                  aria-pressed={!profGuidedGapAndInverse}
+                  class="px-2.5 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
+                    !profGuidedGapAndInverse
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }"
+                >
+                  Aus
+                </button>
+                <button
+                  type="button"
+                  onclick={() => onToggleGuidedGapAndInverse?.(prof.id, true)}
+                  aria-pressed={profGuidedGapAndInverse}
+                  class="px-2.5 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
+                    profGuidedGapAndInverse
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }"
+                >
+                  An
+                </button>
+              </div>
+            </div>
+          {/if}
 
           <!-- Fortschritt tracken: Aktiv vs. Eingefroren -->
           <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">

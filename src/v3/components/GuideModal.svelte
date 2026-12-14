@@ -48,7 +48,7 @@
           🔒 Geführter Modus (Standard)
         </div>
         <p class="text-[11px] text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
-          Startet mit Kernaufgaben und zeigt bei schweren Aufgaben automatisch die <strong>👑 Herleitung</strong> (oder mit <strong>⚡ Direkt lösen</strong> überspringen). Sitzen Aufgaben sicher, folgen automatisch <strong>🧩 Lücken</strong>, <strong>Geteilt/Minus</strong> und danach der nächste Bereich.
+          Startet im ersten Bereich mit Plus bzw. Mal und schaltet den nächsten Bereich automatisch frei, sobald ein Bereich sicher sitzt. Bei schweren 1×1-Aufgaben erscheint die <strong>👑 Herleitung</strong> (oder <strong>⚡ Direkt lösen</strong>). <strong>🧩 Lücken</strong> und <strong>Minus/Geteilt</strong> lassen sich bei Meilensteinen oder in den Optionen für gefestigte Bereiche dazuschalten.
         </p>
       </div>
 
@@ -57,7 +57,7 @@
           🔓 Freier Modus
         </div>
         <p class="text-[11px] text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
-          Alle 100 Aufgaben sofort freigeschaltet. Aufgabenarten (<strong>Mal / Lücken / Geteilt</strong> bzw. <strong>Plus / Lücken / Minus</strong>) und <strong>💡 Herleiten</strong> lassen sich frei kombinieren.
+          Alle 100 Aufgaben sofort freigeschaltet. Aufgabenarten (<strong>Mal / Lücken / Geteilt</strong> bzw. <strong>Plus / Lücken / Minus</strong>), Lernbereiche und <strong>💡 Herleiten</strong> lassen sich frei kombinieren.
         </p>
       </div>
 

@@ -74,14 +74,14 @@
   function getLockedStageHint(stage: 1 | 2 | 3): string {
     if (gameMode === 'mult') {
       if (stage === 2) {
-        return 'Zuerst 1er-, 2er-, 5er- und 10er-Reihe festigen.';
+        return 'Noch gesperrt – Zuerst „Leichte Reihen (1er, 2er, 5er, 10er)“ festigen.';
       }
-      if (unlockedWorldCount < 2) {
-        return 'Zuerst 1er-, 2er-, 5er- und 10er-Reihe sowie 3er- und 4er-Reihe festigen.';
-      }
-      return 'Zuerst 3er- und 4er-Reihe festigen.';
+      return 'Noch gesperrt – Zuerst „Mittlere Reihen (3er & 4er)“ festigen.';
     }
-    return 'Zuerst Aufgaben bis 10 festigen.';
+    if (stage === 2) {
+      return 'Noch gesperrt – Zuerst „Zahlenraum bis 10“ festigen.';
+    }
+    return 'Noch gesperrt – Zuerst „Starke Helfer bis 20 (10+, 5+ und Verdoppeln)“ festigen.';
   }
 
   function getVisualForFact(f: FactFamily | undefined): FactVisualStatus {
@@ -259,7 +259,7 @@
                   👑
                 </span>
               {:else if stage === 3}
-                <span class="absolute top-0.5 right-0.5 w-1 h-1 rounded-full bg-amber-400/80 pointer-events-none" title="Königsaufgabe"></span>
+                <span class="absolute top-0.5 right-0.5 w-1 h-1 rounded-full bg-amber-400/80 pointer-events-none" title={gameMode === 'mult' ? 'Profi-Reihe' : 'Zehnerübergang'}></span>
               {/if}
             {/if}
           </button>
@@ -412,7 +412,7 @@
       </div>
       <div>
         <h3 class="text-sm font-black text-slate-900 dark:text-white m-0">
-          Noch gesperrt
+          Bereich noch nicht freigeschaltet
         </h3>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 m-0 leading-relaxed">
           {getLockedStageHint(stage)}
@@ -580,7 +580,7 @@
             <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
               {gameMode === 'mult'
                 ? 'Wird freigeschaltet, sobald die vorherigen Reihen sicher sitzen.'
-                : 'Wird freigeschaltet, sobald die Aufgaben bis 10 sicher sitzen.'}
+                : 'Wird freigeschaltet, sobald der vorherige Bereich sicher sitzt.'}
             </div>
           </div>
         </div>

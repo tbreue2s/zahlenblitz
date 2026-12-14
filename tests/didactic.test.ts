@@ -16,6 +16,7 @@ import {
   buildDeriveSessionQueueV3,
   getAccessibleFactsPoolV3,
   getFactWorld,
+  getScopedFactsV3,
   getWorldChaptersV3,
 } from '../src/v3/lib/chapters';
 import { applySM2ToFact, evaluateResponseQuality, getFactVisualStatus, isDigitReversal } from '../src/v3/lib/sm2';
@@ -53,27 +54,67 @@ for (const [a, b, c] of missingSample) {
 }
 console.log('✓ Test 1 bestanden: 100 Fakten pro Modus & alle 24 ehemals fehlenden Aufgaben vorhanden.');
 
-// --- TEST 2: Lückenlose Zuordnung zu den 2 Bereichen (Zahlen-Held) ---
+// --- TEST 2: Exakte 3-teilige Bereichs-Zuordnung (45 / 31 / 24 = 100 Aufgaben) ---
 const pmChapters = getWorldChaptersV3(pmFacts, 'plusminus');
-assert.strictEqual(pmChapters.length, 2, 'Zahlen-Held muss genau 2 Bereiche haben');
+assert.strictEqual(pmChapters.length, 3, 'Zahlen-Held muss genau 3 Bereiche haben');
+assert.strictEqual(pmChapters[0].title, 'Zahlenraum bis 10');
+assert.strictEqual(pmChapters[1].title, 'Starke Helfer bis 20 (10+, 5+ und Verdoppeln)');
+assert.strictEqual(pmChapters[2].title, 'Zehnerübergang');
 
 const ch1Facts = pmChapters[0].facts;
 const ch2Facts = pmChapters[1].facts;
+const ch3Facts = pmChapters[2].facts;
 
-// Bereich 1: Alle bis 10 + 10er + 5er + Verdopplung (76 Fakten)
-assert.strictEqual(ch1Facts.length, 76, 'Bereich 1 muss exakt 76 Fakten enthalten');
+// Bereich 1: Zahlenraum bis 10 (45 Fakten: c <= 10)
+assert.strictEqual(ch1Facts.length, 45, 'Bereich 1 (Zahlenraum bis 10) muss exakt 45 Fakten enthalten');
+for (const f of ch1Facts) {
+  assert.ok(f.c <= 10, `Bereich 1 darf nur c <= 10 enthalten: ${f.a}+${f.b}=${f.c}`);
+}
 assert.ok(ch1Facts.some(f => f.a === 3 && f.b === 4), '3+4=7 muss in Bereich 1 enthalten sein');
 assert.ok(ch1Facts.some(f => f.a === 3 && f.b === 7), '3+7=10 muss in Bereich 1 enthalten sein');
-assert.ok(ch1Facts.some(f => f.a === 10 && f.b === 8), '10+8=18 muss in Bereich 1 enthalten sein');
-assert.ok(ch1Facts.some(f => f.a === 5 && f.b === 8), '5+8=13 muss in Bereich 1 enthalten sein');
-assert.ok(ch1Facts.some(f => f.a === 7 && f.b === 7), '7+7=14 muss in Bereich 1 enthalten sein');
+assert.ok(ch1Facts.some(f => f.a === 5 && f.b === 5), '5+5=10 muss in Bereich 1 enthalten sein');
 
-// Bereich 2: Rest (24 Fakten)
-assert.strictEqual(ch2Facts.length, 24, 'Bereich 2 muss exakt 24 Fakten enthalten');
+// Bereich 2: Starke Helfer bis 20 (31 Fakten: c > 10 && (10+, 5+ oder Verdoppeln))
+assert.strictEqual(ch2Facts.length, 31, 'Bereich 2 (Starke Helfer bis 20) muss exakt 31 Fakten enthalten');
+for (const f of ch2Facts) {
+  assert.ok(
+    f.c > 10 && (f.a === 10 || f.b === 10 || f.a === 5 || f.b === 5 || f.a === f.b),
+    `Bereich 2 Regel verletzt bei ${f.a}+${f.b}=${f.c}`
+  );
+}
+assert.ok(ch2Facts.some(f => f.a === 10 && f.b === 8), '10+8=18 muss in Bereich 2 enthalten sein');
+assert.ok(ch2Facts.some(f => f.a === 5 && f.b === 8), '5+8=13 muss in Bereich 2 enthalten sein');
+assert.ok(ch2Facts.some(f => f.a === 7 && f.b === 7), '7+7=14 muss in Bereich 2 enthalten sein');
 
-// Gesamt-Check: 76 + 24 = 100!
-assert.strictEqual(ch1Facts.length + ch2Facts.length, 100, 'Alle 100 Fakten müssen abgedeckt sein');
-console.log('✓ Test 2 bestanden: Alle 100 Fakten lückenlos in den 2 Zahlen-Held-Bereichen.');
+// Bereich 3: Zehnerübergang (24 Fakten: c > 10 && kein 10+, 5+, Verdoppeln)
+assert.strictEqual(ch3Facts.length, 24, 'Bereich 3 (Zehnerübergang) muss exakt 24 Fakten enthalten');
+for (const f of ch3Facts) {
+  assert.ok(
+    f.c > 10 && f.a !== 10 && f.b !== 10 && f.a !== 5 && f.b !== 5 && f.a !== f.b,
+    `Bereich 3 Regel verletzt bei ${f.a}+${f.b}=${f.c}`
+  );
+}
+assert.ok(ch3Facts.some(f => f.a === 6 && f.b === 7), '6+7=13 muss in Bereich 3 enthalten sein');
+assert.ok(ch3Facts.some(f => f.a === 8 && f.b === 9), '8+9=17 muss in Bereich 3 enthalten sein');
+assert.ok(ch3Facts.some(f => f.a === 9 && f.b === 4), '9+4=13 muss in Bereich 3 enthalten sein');
+
+// Überschneidungsfreiheit & Vollständigkeit: 45 + 31 + 24 = 100 eindeutige IDs!
+const unionPmIds = new Set([...ch1Facts, ...ch2Facts, ...ch3Facts].map(f => f.id));
+assert.strictEqual(ch1Facts.length + ch2Facts.length + ch3Facts.length, 100, 'Summe muss 100 sein');
+assert.strictEqual(unionPmIds.size, 100, 'Alle 100 Fakten müssen eindeutig und überschneidungsfrei abgedeckt sein');
+
+// Auch 1x1-Bereiche auf korrekte Benennung und Summe 100 prüfen
+const multChapters = getWorldChaptersV3(multFacts, 'mult');
+assert.strictEqual(multChapters.length, 3);
+assert.strictEqual(multChapters[0].title, 'Leichte Reihen (1er, 2er, 5er, 10er)');
+assert.strictEqual(multChapters[1].title, 'Mittlere Reihen (3er & 4er)');
+assert.strictEqual(multChapters[2].title, 'Profi-Reihen (6er, 7er, 8er, 9er)');
+assert.strictEqual(
+  multChapters[0].facts.length + multChapters[1].facts.length + multChapters[2].facts.length,
+  100,
+  '1x1 Bereiche müssen zusammen 100 Aufgaben abdecken'
+);
+console.log('✓ Test 2 bestanden: Exakte 3-teilige Bereichs-Aufteilung (45/31/24 = 100) & 1x1-Reihen-Namen.');
 
 // --- TEST 3: Explizite Rechenart-Auswahl (Freier Modus) & Automatische Progression (Geführter Modus) ---
 const masteredPmFact: FactFamily = {
@@ -175,35 +216,37 @@ assert.strictEqual(
   'Label für alle 3 Modi im 1x1 muss Lücken vor Geteilt zeigen'
 );
 
-// Geführter Modus: automatische Progression Grundaufgabe -> Lücke (rep >= 2) -> Umkehrung (rep >= 3 + Lücke gemeistert)
+// Geführter Modus: Standardmäßig reines Mal/Plus; mit Opt-in Progression Grundaufgabe -> Lücke -> Umkehrung
 const guidedFresh = { ...multFacts[0], repetitions: 0, masteredVariants: [] };
 assert.strictEqual(selectGuidedTaskVariant(guidedFresh), 'mult', 'Geführt rep=0 -> mult');
-assert.strictEqual(selectGuidedTaskVariant({ ...guidedFresh, repetitions: 1, masteredVariants: ['mult'] }), 'mult', 'Geführt rep=1 -> mult');
+assert.strictEqual(selectGuidedTaskVariant({ ...guidedFresh, repetitions: 5, masteredVariants: ['mult'] }, false), 'mult', 'Geführt ohne Opt-in bleibt bei reinem mult');
+assert.strictEqual(selectGuidedTaskVariant({ ...guidedFresh, repetitions: 1, masteredVariants: ['mult'] }, true), 'mult', 'Geführt rep=1 -> mult');
 for (let i = 0; i < 50; i++) {
-  const guidedRep2 = selectGuidedTaskVariant({ ...guidedFresh, repetitions: 2, masteredVariants: ['mult'] });
-  assert.strictEqual(guidedRep2, 'gap_mult_b', 'Geführt rep=2 -> Lückenaufgabe a · ? = c');
+  const guidedRep2 = selectGuidedTaskVariant({ ...guidedFresh, repetitions: 2, masteredVariants: ['mult'] }, true);
+  assert.strictEqual(guidedRep2, 'gap_mult_b', 'Geführt rep=2 (Opt-in) -> Lückenaufgabe a · ? = c');
   const guidedAllMastered = selectGuidedTaskVariant({
     ...guidedFresh,
     repetitions: 5,
     masteredVariants: ['mult', 'gap_mult_b', 'div'],
-  });
+  }, true);
   assert.ok(
     guidedAllMastered === 'mult' || guidedAllMastered === 'gap_mult_b' || guidedAllMastered === 'div',
     `Geführt Voll-Mix darf kein ? vorne erzeugen, erhalten: ${guidedAllMastered}`
   );
 }
-const guidedRep3WithGap = selectGuidedTaskVariant({ ...guidedFresh, repetitions: 3, masteredVariants: ['mult', 'gap_mult_b'] });
-assert.strictEqual(guidedRep3WithGap, 'div', 'Geführt rep=3 & Lücke gemeistert -> div');
+const guidedRep3WithGap = selectGuidedTaskVariant({ ...guidedFresh, repetitions: 3, masteredVariants: ['mult', 'gap_mult_b'] }, true);
+assert.strictEqual(guidedRep3WithGap, 'div', 'Geführt rep=3 & Lücke gemeistert (Opt-in) -> div');
 
 const guidedPmFresh = { ...pmFacts[0], repetitions: 0, masteredVariants: [] };
+assert.strictEqual(selectGuidedTaskVariant({ ...guidedPmFresh, repetitions: 5, masteredVariants: ['add'] }, false), 'add', 'Geführt PM ohne Opt-in bleibt bei reinem add');
 for (let i = 0; i < 50; i++) {
-  const guidedPmRep2 = selectGuidedTaskVariant({ ...guidedPmFresh, repetitions: 2, masteredVariants: ['add'] });
-  assert.strictEqual(guidedPmRep2, 'gap_add_b', 'Geführt PM rep=2 -> Lückenaufgabe a + ? = c');
+  const guidedPmRep2 = selectGuidedTaskVariant({ ...guidedPmFresh, repetitions: 2, masteredVariants: ['add'] }, true);
+  assert.strictEqual(guidedPmRep2, 'gap_add_b', 'Geführt PM rep=2 (Opt-in) -> Lückenaufgabe a + ? = c');
   const guidedPmAllMastered = selectGuidedTaskVariant({
     ...guidedPmFresh,
     repetitions: 5,
     masteredVariants: ['add', 'gap_add_b', 'sub'],
-  });
+  }, true);
   assert.ok(
     guidedPmAllMastered === 'add' || guidedPmAllMastered === 'gap_add_b' || guidedPmAllMastered === 'sub',
     `Geführt PM Voll-Mix darf kein ? vorne erzeugen, erhalten: ${guidedPmAllMastered}`
@@ -324,8 +367,9 @@ for (const item of row5PMQueue) {
   assert.ok(item.fact.a === 5 || item.fact.b === 5, `Jede Aufgabe der 5er-Reihe muss a=5 oder b=5 enthalten: ${item.fact.a}+${item.fact.b}`);
 }
 
-// Prüfe: Bereich 1 nur mit Plus (ohne Lücken/Minus) darf Bereich 2 noch NICHT freischalten!
-const pmBaseOnly = generatePlusMinusFacts().map((f) => {
+// Prüfe: Sobald Bereich 1 (Zahlenraum bis 10) mit reinem Plus sicher beherrscht wird, schaltet Bereich 2 frei –
+// und startet weiterhin mit reinem Plus!
+const pmStage1BaseMastered = generatePlusMinusFacts().map((f) => {
   if (getFactWorld(f) === 1) {
     return {
       ...f,
@@ -340,10 +384,47 @@ const pmBaseOnly = generatePlusMinusFacts().map((f) => {
   }
   return f;
 });
-const { unlockedWorldCount: pmStillLocked } = getAccessibleFactsPoolV3(pmBaseOnly, 'plusminus');
-assert.strictEqual(pmStillLocked, 1, 'Ohne Lücken & Minus darf Bereich 2 noch nicht freigeschaltet werden');
+const { unlockedWorldCount: pmUnlockedAfterBase, accessibleFacts: pmAccessible2 } =
+  getAccessibleFactsPoolV3(pmStage1BaseMastered, 'plusminus');
+assert.strictEqual(pmUnlockedAfterBase, 2, 'Wenn Zahlenraum bis 10 sicher beherrscht wird, schaltet Bereich 2 frei');
+assert.strictEqual(pmAccessible2.length, 45 + 31, 'Bereich 1 (45) + Bereich 2 (31) = 76 Aufgaben freigeschaltet');
 
-// Prüfe: Bereich 1 vollständig gefestigt (Plus + Lücken + Minus) -> Bereich 2 schaltet sich frei!
+// Ohne Opt-in für Lücken & Minus liefert auch der geführte Modus nach Freischaltung nur reines Plus!
+const guidedPurePlusQueue = buildDailySessionQueueV3(pmStage1BaseMastered, 10, Date.now(), false, 'base', 'all', false, false);
+for (const item of guidedPurePlusQueue) {
+  assert.strictEqual(item.variant, 'add', `Ohne Lücken/Minus Opt-in muss reines add kommen, erhalten: ${item.variant}`);
+}
+
+// Mit Opt-in (guidedIncludeGapAndInverse = true) bleiben neu freigeschaltete Bereich-2-Aufgaben trotzdem reines Plus!
+const guidedOptInStage2Queue = buildDailySessionQueueV3(pmStage1BaseMastered, 10, Date.now(), false, 'base', 2, false, true);
+assert.strictEqual(guidedOptInStage2Queue.length, 10, 'Bereich-2-Queue muss 10 Aufgaben liefern');
+for (const item of guidedOptInStage2Queue) {
+  assert.strictEqual(getFactWorld(item.fact), 2, `Bei scope=2 dürfen nur Bereich-2-Fakten kommen: ${item.fact.id}`);
+  assert.strictEqual(item.variant, 'add', `Neu freigeschalteter Bereich 2 startet als reines add: ${item.variant}`);
+}
+
+// Bereich 1 + Bereich 2 sicher beherrscht -> Bereich 3 (Zehnerübergang) schaltet frei
+const pmStage1And2Mastered = pmStage1BaseMastered.map((f) => {
+  if (getFactWorld(f) === 2) {
+    return {
+      ...f,
+      totalAttempts: 3,
+      correctAttempts: 3,
+      repetitions: 2,
+      interval: 3,
+      dueDate: Date.now() + 86400000,
+      lastQuality: 4 as const,
+      masteredVariants: ['add' as const],
+    };
+  }
+  return f;
+});
+const { unlockedWorldCount: pmUnlocked3, accessibleFacts: pmAccessible3 } =
+  getAccessibleFactsPoolV3(pmStage1And2Mastered, 'plusminus');
+assert.strictEqual(pmUnlocked3, 3, 'Nach Bereich 1 & 2 schaltet Bereich 3 (Zehnerübergang) frei');
+assert.strictEqual(pmAccessible3.length, 100, 'Alle 100 Aufgaben freigeschaltet');
+
+// Prüfe: Bereich 1 vollständig gefestigt (Plus + Lücken + Minus) für Kapitel-Sterne & Freien Modus
 const pmStage1Mastered = generatePlusMinusFacts().map((f) => {
   const w = getFactWorld(f);
   if (w === 1) {
@@ -361,21 +442,17 @@ const pmStage1Mastered = generatePlusMinusFacts().map((f) => {
   return f;
 });
 
-const { unlockedWorldCount: pmUnlocked } = getAccessibleFactsPoolV3(pmStage1Mastered, 'plusminus');
-assert.strictEqual(pmUnlocked, 2, 'Erst wenn Bereich 1 inkl. Lücken & Minus gefestigt ist, schaltet Bereich 2 frei');
+// Freier Modus: Multi-Select Bereichs-Filter funktioniert exakt für Zahlen-Held und 1x1
+const freePmAreas1And3 = getScopedFactsV3(pmFacts, 'plusminus', true, [1, 3]);
+assert.strictEqual(freePmAreas1And3.scopedFacts.length, 45 + 24, 'Bereich 1 (45) + Bereich 3 (24) = 69 Aufgaben');
+const freeMultArea2 = getScopedFactsV3(multFacts, 'mult', true, [2]);
+assert.strictEqual(freeMultArea2.scopedFacts.length, 20, 'Mittlere Reihen (3er & 4er) = 20 Aufgaben');
 
 // Im Freien Modus respektiert operation='base' strikt add
 const freeBaseQueue = buildDailySessionQueueV3(pmStage1Mastered, 10, Date.now(), true, 'base', 'all');
 assert.strictEqual(freeBaseQueue.length, 10);
 for (const item of freeBaseQueue) {
   assert.strictEqual(item.variant, 'add', `Bei Freiem Modus + operation=base muss strikt add kommen, erhalten: ${item.variant}`);
-}
-
-const optInStage2Queue = buildDailySessionQueueV3(pmStage1Mastered, 10, Date.now(), false, 'base', 2);
-assert.strictEqual(optInStage2Queue.length, 10, 'Bereich-2-Queue muss 10 Aufgaben liefern');
-for (const item of optInStage2Queue) {
-  assert.strictEqual(getFactWorld(item.fact), 2, `Bei scope=2 dürfen nur Bereich-2-Fakten kommen: ${item.fact.id}`);
-  assert.strictEqual(item.variant, 'add', `Neue Bereich-2-Fakten starten im Geführten Modus als add: ${item.variant}`);
 }
 
 // Clamping-Schutz: Wenn Bereich 3 gesperrt ist (freshMultFacts -> unlockedWorldCount === 1), clampt scope=3 sicher auf Bereich 1

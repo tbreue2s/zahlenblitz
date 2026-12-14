@@ -162,13 +162,23 @@ export function selectTaskVariant(
 
 /**
  * Automatische didaktische Progression im Geführten Modus:
- * 1. Neue/ungefestigte Aufgaben (`repetitions < 2`) starten ausschließlich als Mal bzw. Plus.
- * 2. Ab `repetitions >= 2` schalten sich Lückenaufgaben (`a · ? = c` bzw. `a + ? = c`) frei.
- * 3. Ab `repetitions >= 3` und gemeisterter Lückenaufgabe kommen Geteilt- bzw. Minus-Aufgaben hinzu.
- * 4. Sitzen alle drei Formen, werden Mal/Plus, Lücken und Geteilt/Minus ausgewogen gemischt.
+ * 1. Standardmäßig (`allowGapAndInverse = false`) bleibt der geführte Modus bei reinen Plus- bzw. Mal-Aufgaben,
+ *    damit Kinder nicht unerwartet von unbekannten Rechenarten überrollt werden.
+ * 2. Wenn `allowGapAndInverse = true` (für bereits gefestigte Bereiche optional zugeschaltet):
+ *    - `repetitions < 2`: Grundaufgabe (`mult` / `add`)
+ *    - `repetitions >= 2`: Lückenaufgabe (`a · ? = c` bzw. `a + ? = c`)
+ *    - `repetitions >= 3` & Lücke gemeistert: Geteilt bzw. Minus
+ *    - Alle drei gemeistert: ausgewogene Mischung.
  */
-export function selectGuidedTaskVariant(fact: FactFamily): TaskVariant {
+export function selectGuidedTaskVariant(
+  fact: FactFamily,
+  allowGapAndInverse = false
+): TaskVariant {
   const baseVar: TaskVariant = fact.mode === 'mult' ? 'mult' : 'add';
+  if (!allowGapAndInverse) {
+    return baseVar;
+  }
+
   const inverseVar: TaskVariant = fact.mode === 'mult' ? 'div' : 'sub';
   const gapVar: TaskVariant = fact.mode === 'mult' ? 'gap_mult_b' : 'gap_add_b';
 
