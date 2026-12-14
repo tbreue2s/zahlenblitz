@@ -452,7 +452,7 @@
         </div>
 
         <!-- Bereiche im Freien Modus (Multi-Select-Toggles, mind. 1 aktiv) -->
-        <div class="flex gap-1.5" role="group" aria-label="Bereiche kombinieren">
+        <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="Bereiche kombinieren">
           {#each areaOptions as area (area.id)}
             {@const isSelectedArea = activeAreas.includes(area.id)}
             <button
@@ -460,7 +460,7 @@
               onclick={() => toggleArea(area.id)}
               aria-pressed={isSelectedArea}
               title={area.title}
-              class="flex-auto min-w-0 py-2 px-2 rounded-2xl border flex items-center justify-center gap-1 transition cursor-pointer active:scale-95 {
+              class="py-2 px-2 rounded-2xl border flex items-center justify-center gap-1 transition cursor-pointer active:scale-95 {
                 isSelectedArea
                   ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff] shadow-2xs'
                   : 'bg-[#f6f7f9] dark:bg-white/[0.06] border-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white opacity-80 hover:opacity-100'

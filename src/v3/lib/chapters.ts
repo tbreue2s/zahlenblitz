@@ -58,7 +58,7 @@ const MULT_AREA_OPTIONS: AreaOptionV3[] = [
 const PM_AREA_OPTIONS: AreaOptionV3[] = [
   { id: 1, title: 'Zahlenraum bis 10', shortTitle: 'bis 10' },
   { id: 2, title: 'Starke Helfer bis 20 (10+, 5+ und Verdoppeln)', shortTitle: '10+,5+,×2' },
-  { id: 3, title: 'Zehnerübergang', shortTitle: 'Zehnerübergang' },
+  { id: 3, title: 'Zehnerübergang', shortTitle: 'über 10' },
 ];
 
 export function getAreaOptions(gameMode: GameMode): AreaOptionV3[] {
