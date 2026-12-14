@@ -46,18 +46,19 @@ export interface QueuedTaskV3 {
 export interface AreaOptionV3 {
   id: WorldNumber;
   title: string;
+  shortTitle: string;
 }
 
 const MULT_AREA_OPTIONS: AreaOptionV3[] = [
-  { id: 1, title: 'Leichte Reihen (1er, 2er, 5er, 10er)' },
-  { id: 2, title: 'Mittlere Reihen (3er & 4er)' },
-  { id: 3, title: 'Profi-Reihen (6er, 7er, 8er, 9er)' },
+  { id: 1, title: 'Leichte Reihen (1er, 2er, 5er, 10er)', shortTitle: '1,2,5,10' },
+  { id: 2, title: 'Mittlere Reihen (3er & 4er)', shortTitle: '3,4' },
+  { id: 3, title: 'Profi-Reihen (6er, 7er, 8er, 9er)', shortTitle: '6,7,8,9' },
 ];
 
 const PM_AREA_OPTIONS: AreaOptionV3[] = [
-  { id: 1, title: 'Zahlenraum bis 10' },
-  { id: 2, title: 'Starke Helfer bis 20 (10+, 5+ und Verdoppeln)' },
-  { id: 3, title: 'Zehnerübergang' },
+  { id: 1, title: 'Zahlenraum bis 10', shortTitle: 'bis 10' },
+  { id: 2, title: 'Starke Helfer bis 20 (10+, 5+ und Verdoppeln)', shortTitle: '10+,5+,×2' },
+  { id: 3, title: 'Zehnerübergang', shortTitle: 'Zehnerübergang' },
 ];
 
 export function getAreaOptions(gameMode: GameMode): AreaOptionV3[] {

@@ -12,6 +12,7 @@
     FactVisualStatus,
     GameMode,
     PracticeOperation,
+    WorldNumber,
   } from '../lib/types';
   import MontessoriBeads from './MontessoriBeads.svelte';
   import { scrollLock } from '../lib/scrollLock';
@@ -20,6 +21,7 @@
     gameMode: GameMode;
     facts: FactFamily[];
     freeWorldChoice?: boolean;
+    activeAreas?: WorldNumber[];
     hideProgress?: boolean;
     practiceOperation?: PracticeOperation;
     onPracticeFact?: (fact: FactFamily) => void;
@@ -32,6 +34,7 @@
     gameMode,
     facts,
     freeWorldChoice = false,
+    activeAreas = [1, 2, 3],
     hideProgress = false,
     practiceOperation = 'base',
     onPracticeFact,
@@ -192,7 +195,9 @@
           {@const vis = getVisual(a, b)}
           {@const stage = fact ? getFactWorld(fact) : 1}
           {@const locked = isFactLocked(fact)}
-          {@const isDimmed = selectedRowOrCol !== null && a !== selectedRowOrCol && b !== selectedRowOrCol}
+          {@const isOutsideSelectedArea = freeWorldChoice && !activeAreas.includes(stage)}
+          {@const isInFilteredArea = freeWorldChoice && activeAreas.length < 3 && activeAreas.includes(stage) && selectedRowOrCol === null}
+          {@const isDimmed = (selectedRowOrCol !== null && a !== selectedRowOrCol && b !== selectedRowOrCol) || isOutsideSelectedArea}
           {@const isSelected =
             (selectedFact?.a === a && selectedFact?.b === b) ||
             (lockedPromptFact?.a === a && lockedPromptFact?.b === b)}
@@ -227,6 +232,8 @@
                 ? 'ring-2 ring-[#0a6cff] scale-110 z-20'
                 : isInSelectedRow
                 ? 'ring-1.5 ring-[#0a6cff] scale-102 z-10'
+                : isInFilteredArea
+                ? 'ring-1.5 ring-[#0a6cff]/65 dark:ring-[#4c9aff]/65 z-10'
                 : ''
             } {
               locked

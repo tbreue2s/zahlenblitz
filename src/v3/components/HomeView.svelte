@@ -452,21 +452,22 @@
         </div>
 
         <!-- Bereiche im Freien Modus (Multi-Select-Toggles, mind. 1 aktiv) -->
-        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Bereiche kombinieren">
+        <div class="flex gap-1.5" role="group" aria-label="Bereiche kombinieren">
           {#each areaOptions as area (area.id)}
             {@const isSelectedArea = activeAreas.includes(area.id)}
             <button
               type="button"
               onclick={() => toggleArea(area.id)}
               aria-pressed={isSelectedArea}
-              class="flex-auto py-2 px-2.5 rounded-2xl border flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 {
+              title={area.title}
+              class="flex-auto min-w-0 py-2 px-2 rounded-2xl border flex items-center justify-center gap-1 transition cursor-pointer active:scale-95 {
                 isSelectedArea
                   ? 'bg-[#e8f0ff] dark:bg-[#4c9aff]/20 border-[#0a6cff] dark:border-[#4c9aff] text-[#0a6cff] dark:text-[#4c9aff] shadow-2xs'
                   : 'bg-[#f6f7f9] dark:bg-white/[0.06] border-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white opacity-80 hover:opacity-100'
               }"
             >
-              <span class="text-xs font-extrabold leading-tight text-center">
-                {area.title}
+              <span class="text-[11px] sm:text-xs font-extrabold leading-tight whitespace-nowrap truncate">
+                {area.shortTitle}
               </span>
               {#if isSelectedArea}
                 <span class="text-[10px] font-black leading-none shrink-0" aria-hidden="true">✓</span>
@@ -518,6 +519,7 @@
     {gameMode}
     {facts}
     {practiceOperation}
+    {activeAreas}
     freeWorldChoice={isFreeMode}
     hideProgress={isProgressPaused}
     onPracticeFact={onPracticeFact}
