@@ -687,6 +687,7 @@
         guidedMode={!isFreeMode}
         {freeModeDerive}
         initialSkipDerive={skipNextInitialDerive}
+        onDisableFreeModeDerive={() => handleToggleFreeModeDerive(false)}
         onToggleSound={handleToggleSound}
         {timeFeedbackEnabled}
         onToggleTimeFeedback={handleToggleTimeFeedback}

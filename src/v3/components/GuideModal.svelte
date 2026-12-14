@@ -72,6 +72,16 @@
 
       <div class="p-3 rounded-2xl bg-[#f6f7f9] dark:bg-white/[0.05] border border-black/[0.05] dark:border-white/[0.07] space-y-1">
         <div class="font-black text-slate-900 dark:text-white">
+          👑 Herleiten (Schwere 1×1-Aufgaben zerlegen)
+        </div>
+        <p class="text-[11px] text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
+          Schwere 1×1-Aufgaben (aus den Reihen 3, 4, 6, 7, 8, 9) lassen sich in zwei leichte <strong>Kernaufgaben</strong> (mit 1, 2, 5 oder 10) zerlegen und in drei Zeilen eintragen: z. B. für <strong>7 · 8</strong> erst <strong>5 · 8 = 40</strong>, darunter <strong>2 · 8 = 16</strong> und in Zeile 3 <strong>40 + 16 = 56</strong> (genauso funktioniert auch Minus, z. B. 10 · 8 − 3 · 8).<br />
+          <strong>Herleiten abschalten:</strong> Im <em>Freien Modus</em> über den Schalter <strong>„💡 Herleiten“</strong> auf der Startseite oder über den <strong>❓ Hilfe</strong>-Knopf direkt in der Aufgabe. Im <em>Geführten Modus</em> kann jederzeit <strong>„⚡ Direkt lösen“</strong> (oder im <strong>❓ Hilfe</strong>-Menü für die Runde abschalten) gewählt werden; nach 3× direktem Lösen derselben Aufgabe entfällt die Herleitung dort automatisch.
+        </p>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-[#f6f7f9] dark:bg-white/[0.05] border border-black/[0.05] dark:border-white/[0.07] space-y-1">
+        <div class="font-black text-slate-900 dark:text-white">
           📊 10×10-Rechentafel
         </div>
         <p class="text-[11px] text-slate-600 dark:text-slate-300 m-0 leading-relaxed">

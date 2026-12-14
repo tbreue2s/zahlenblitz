@@ -17,6 +17,8 @@
   import Keypad from './Keypad.svelte';
   import LandscapeMotivator from './LandscapeMotivator.svelte';
   import MontessoriBeads from './MontessoriBeads.svelte';
+  import DeriveHelpAnimation from './DeriveHelpAnimation.svelte';
+  import { scrollLock } from '../lib/scrollLock';
 
   type FieldKey = 'f1' | 'b1' | 'p1' | 'f2' | 'b2' | 'p2' | 'r1' | 'r2' | 'erg';
   const FIELD_ORDER: FieldKey[] = ['f1', 'b1', 'p1', 'f2', 'b2', 'p2', 'r1', 'r2', 'erg'];
@@ -25,10 +27,12 @@
   interface Props {
     initialFacts: FactFamily[];
     soundEnabled: boolean;
+    guidedMode?: boolean;
     embedded?: boolean;
     onToggleSound?: () => void;
     onTaskCompleted: (starsEarned: number) => void;
     onSkipToDirect?: () => void;
+    onDisableDerive?: () => void;
     onEmbeddedComplete?: (starsEarned: number, usedKernaufgaben: boolean) => void;
     onFinishSession: (completed?: boolean) => void;
     onRestartSession: () => void;
@@ -37,10 +41,12 @@
   let {
     initialFacts,
     soundEnabled,
+    guidedMode = false,
     embedded = false,
     onToggleSound,
     onTaskCompleted,
     onSkipToDirect,
+    onDisableDerive,
     onEmbeddedComplete,
     onFinishSession,
     onRestartSession,
@@ -63,6 +69,7 @@
   let op = $state<'+' | '-'>('+');
   let activeField = $state<FieldKey>('f1');
   let showBeadHint = $state(false);
+  let showHelpModal = $state(false);
 
   let feedbackState = $state<'idle' | 'error' | 'correct' | 'revealed'>('idle');
   let lastEvaluation = $state<DeriveEvaluationResult | null>(null);
@@ -504,6 +511,18 @@
                 👁️ {showBeadHint ? 'Perlen aus' : 'Perlen-Hilfe'}
               </button>
             {/if}
+
+            <button
+              type="button"
+              onclick={() => {
+                playKeyTap(soundEnabled);
+                showHelpModal = true;
+              }}
+              aria-label="Hilfe zum Herleiten anzeigen"
+              class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border cursor-pointer transition bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+            >
+              ❓ Hilfe
+            </button>
           </div>
         </div>
 
@@ -747,4 +766,93 @@
     </div>
   {/if}
 </div>
+
+<!-- MODAL: HILFE ZUM HERLEITEN + ABSCHALTEN -->
+{#if showHelpModal}
+  <div
+    use:scrollLock
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4 animate-fade-in select-none overscroll-contain"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Hilfe zum Herleiten"
+    tabindex="-1"
+    onclick={(e) => {
+      if (e.target === e.currentTarget) showHelpModal = false;
+    }}
+    onkeydown={(e) => {
+      if (e.key === 'Escape') showHelpModal = false;
+    }}
+  >
+    <div class="w-full max-w-md bg-white dark:bg-[#1c1c1e] border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-2xl max-h-[90dvh] overflow-y-auto space-y-3.5 animate-scale-up">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+          <span class="text-xl" aria-hidden="true">👑</span>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white m-0">
+            So funktioniert Herleiten
+          </h3>
+        </div>
+        <button
+          type="button"
+          onclick={() => (showHelpModal = false)}
+          class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white text-xs font-bold border-none cursor-pointer flex items-center justify-center"
+          aria-label="Hilfe schließen"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
+        Schwere Malaufgaben zerlegst du in zwei leichte <strong>Kernaufgaben</strong> (mit <strong>1, 2, 5 oder 10</strong>) und rechnest die beiden Ergebnisse am Ende mit <strong>+</strong> oder <strong>−</strong> zusammen.
+      </p>
+
+      <DeriveHelpAnimation />
+
+      <div class="p-3 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 space-y-2">
+        <div class="text-xs font-black text-amber-900 dark:text-amber-200">
+          Du möchtest lieber direkt rechnen?
+        </div>
+        {#if onDisableDerive}
+          <p class="text-[11px] text-amber-800/90 dark:text-amber-300/90 m-0 leading-snug">
+            {#if guidedMode}
+              Du kannst Herleiten für diese Übungsrunde abschalten (und wenn du eine Aufgabe 3× direkt löst, verschwindet Herleiten für sie automatisch).
+            {:else}
+              Im Freien Modus kannst du Herleiten hier dauerhaft ausschalten (auf der Startseite unter „💡 Herleiten“ jederzeit wieder einschaltbar).
+            {/if}
+          </p>
+          <button
+            type="button"
+            onclick={() => {
+              playKeyTap(soundEnabled);
+              showHelpModal = false;
+              onDisableDerive?.();
+            }}
+            class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs border-none cursor-pointer transition"
+          >
+            {guidedMode ? '⚡ Herleiten für diese Runde abschalten' : '💡 Herleiten abschalten'}
+          </button>
+        {:else if onSkipToDirect}
+          <button
+            type="button"
+            onclick={() => {
+              playKeyTap(soundEnabled);
+              showHelpModal = false;
+              onSkipToDirect?.();
+            }}
+            class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs border-none cursor-pointer transition"
+          >
+            ⚡ Stattdessen direkt lösen
+          </button>
+        {/if}
+      </div>
+
+      <button
+        type="button"
+        onclick={() => (showHelpModal = false)}
+        class="w-full py-2.5 px-4 rounded-xl bg-[#0a6cff] hover:bg-[#2b7fff] dark:bg-[#4c9aff] dark:hover:bg-[#6aaeff] dark:text-[#00112b] text-white font-black text-xs border-none cursor-pointer shadow-xs"
+      >
+        Verstanden ✓
+      </button>
+    </div>
+  </div>
+{/if}
 

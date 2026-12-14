@@ -29,6 +29,7 @@
     guidedMode?: boolean;
     freeModeDerive?: boolean;
     initialSkipDerive?: boolean;
+    onDisableFreeModeDerive?: () => void;
     onToggleSound?: () => void;
     timeFeedbackEnabled?: boolean;
     onToggleTimeFeedback?: () => void;
@@ -50,6 +51,7 @@
     guidedMode = true,
     freeModeDerive = false,
     initialSkipDerive = false,
+    onDisableFreeModeDerive,
     onToggleSound,
     timeFeedbackEnabled = true,
     onToggleTimeFeedback,
@@ -66,6 +68,7 @@
   let taskStartMs = $state(0);
   let motivatorDismissed = $state(false);
   let skippedDerive = $state(false);
+  let sessionDeriveDisabled = $state(false);
   let inputBoxEl = $state<HTMLDivElement | null>(null);
   let autoNextTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -101,6 +104,7 @@
     !sessionFinished &&
       canDeriveCurrentTask &&
       !skippedDerive &&
+      !sessionDeriveDisabled &&
       (guidedMode ? (currentTask.fact.directSolves ?? 0) < 3 : freeModeDerive)
   );
 
@@ -471,9 +475,17 @@
         <DerivePracticeView
           initialFacts={[currentTask.fact]}
           {soundEnabled}
+          {guidedMode}
           embedded={true}
           onTaskCompleted={() => {}}
           onSkipToDirect={handleSkipToDirect}
+          onDisableDerive={() => {
+            sessionDeriveDisabled = true;
+            skippedDerive = true;
+            if (!guidedMode) {
+              onDisableFreeModeDerive?.();
+            }
+          }}
           onEmbeddedComplete={(stars) => handleEmbeddedDeriveComplete(stars)}
           {onFinishSession}
           {onRestartSession}
