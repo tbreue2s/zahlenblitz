@@ -48,7 +48,16 @@
           🔒 Geführter Modus (Standard)
         </div>
         <p class="text-[11px] text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
-          Startet im ersten Bereich mit Plus bzw. Mal und schaltet den nächsten Bereich automatisch frei, sobald ein Bereich sicher sitzt. Bei schweren 1×1-Aufgaben erscheint die <strong>👑 Herleitung</strong> (oder <strong>⚡ Direkt lösen</strong>). <strong>🧩 Lücken</strong> und <strong>Minus/Geteilt</strong> lassen sich bei Meilensteinen oder in den Optionen für gefestigte Bereiche dazuschalten.
+          Startet im ersten Bereich ausschließlich mit Plus- bzw. Malaufgaben. Sobald ein Bereich zu 80 % sicher sitzt, schaltet sich der nächste Bereich automatisch frei – weiterhin erst als reines Plus/Mal. Bei schweren 1×1-Aufgaben erscheint die <strong>👑 Herleitung</strong> (oder <strong>⚡ Direkt lösen</strong>).
+        </p>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-[#f6f7f9] dark:bg-white/[0.05] border border-black/[0.05] dark:border-white/[0.07] space-y-1">
+        <div class="font-black text-slate-900 dark:text-white">
+          🧩 Freischaltung von Lücken &amp; Minus / Geteilt
+        </div>
+        <p class="text-[11px] text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
+          Sobald der erste Bereich (<em>Zahlenraum bis 10</em> bzw. <em>Leichte Reihen</em>) zu 80 % gemeistert ist, erinnert eine freundliche Sprachansage am Ende der Tagesmission daran: Eltern können im <strong>⚙️🔒 Optionen-Menü</strong> (auf den Namen tippen) den Schalter <strong>„Im geführten Modus auch Lücken &amp; Minus freigeben“</strong> bzw. <strong>„… Lücken &amp; Geteilt freigeben“</strong> aktivieren. Dann kommen diese Aufgaben für bereits gefestigte Bereiche dazu.
         </p>
       </div>
 

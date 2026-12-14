@@ -54,6 +54,10 @@
 
   let profToDelete = $state<UserProfileV3 | null>(null);
   let deletedStack = $state<UserProfileV3[]>([]);
+  let optionsProfileId = $state<string | null>(null);
+  let optionsProfile = $derived(
+    optionsProfileId ? profiles.find((p) => p.id === optionsProfileId) ?? null : null
+  );
 
   let showCreateModal = $state(false);
   let newName = $state('');
@@ -350,260 +354,51 @@
         </div>
       {/if}
 
-      <!-- Spieler-Karten -->
-
-      {#each profiles as prof (prof.id)}
-        {@const isCurrent = prof.id === activeProfileId}
-        {@const profTimeFeedback = (prof.activeGameMode === 'mult' ? prof.multStats.timeFeedbackEnabled : prof.plusMinusStats.timeFeedbackEnabled) ?? true}
-        {@const profGuidedGapAndInverse = (prof.activeGameMode === 'mult' ? prof.multStats.guidedIncludeGapAndInverse : prof.plusMinusStats.guidedIncludeGapAndInverse) ?? false}
-        <div class="p-3 rounded-2xl border transition space-y-2.5 {
-          isCurrent
-            ? 'bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-800'
-            : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60'
-        }">
-          <div class="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onclick={() => onSelectProfile(prof.id)}
-              class="flex items-center gap-3 text-left bg-transparent border-none cursor-pointer flex-1 min-w-0"
-            >
+      <!-- Spieler-Liste (kompakt: Name antippen öffnet alle Optionen im Popup) -->
+      <div class="space-y-2">
+        {#each profiles as prof (prof.id)}
+          {@const isCurrent = prof.id === activeProfileId}
+          <button
+            type="button"
+            onclick={() => (optionsProfileId = prof.id)}
+            class="w-full p-3 rounded-2xl border transition flex items-center justify-between gap-2.5 text-left cursor-pointer active:scale-[0.99] {
+              isCurrent
+                ? 'bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-800 hover:border-indigo-400'
+                : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
+            }"
+          >
+            <div class="flex items-center gap-3 min-w-0">
               <span class="text-2xl shrink-0">{prof.avatar}</span>
-              <div class="truncate">
+              <div class="min-w-0">
                 <div class="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5 truncate">
-                  <span>{prof.name}</span>
+                  <span class="truncate">{prof.name}</span>
                   {#if prof.trackProgress === false}
-                    <span class="text-[10px] font-black text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/50 px-1.5 rounded">
+                    <span class="text-[10px] font-black text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/50 px-1.5 rounded shrink-0">
                       Pausiert
                     </span>
                   {/if}
                   {#if isCurrent}
-                    <span class="text-[10px] font-black text-indigo-600 dark:text-indigo-400 bg-indigo-100 dark:bg-indigo-900/60 px-1.5 rounded">
+                    <span class="text-[10px] font-black text-indigo-600 dark:text-indigo-400 bg-indigo-100 dark:bg-indigo-900/60 px-1.5 rounded shrink-0">
                       Aktiv
                     </span>
                   {/if}
                 </div>
-                <div class="text-[10px] text-slate-400 font-semibold">
-                  {prof.trackProgress === false
-                    ? '⏸️ Fortschritt eingefroren'
-                    : `⭐ ${prof.multStats.stars + prof.plusMinusStats.stars} gesammelte Sterne`}
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate mt-0.5">
+                  {(prof.activeGameMode ?? 'mult') === 'mult' ? '✖️ 1x1 Meister' : '➕ Zahlen-Held'}
+                  · {prof.freeWorldChoice ? 'Freier Modus' : 'Geführter Modus'}
+                  {#if prof.trackProgress !== false}
+                    · ⭐ {prof.multStats.stars + prof.plusMinusStats.stars}
+                  {/if}
                 </div>
               </div>
-            </button>
-
-            <div class="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onclick={() => downloadProfileBackupV3(prof)}
-                class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-xs bg-transparent border-none cursor-pointer"
-                title="Profil als Backup (.json) sichern"
-              >
-                💾
-              </button>
-              <button
-                type="button"
-                onclick={() => startEdit(prof)}
-                class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-xs bg-transparent border-none cursor-pointer"
-                title="Profil bearbeiten"
-              >
-                ✏️
-              </button>
-              {#if profiles.length > 1}
-                <button
-                  type="button"
-                  onclick={() => (profToDelete = prof)}
-                  class="p-1.5 rounded-lg text-rose-400 hover:text-rose-600 text-xs bg-transparent border-none cursor-pointer"
-                  title="Profil löschen"
-                >
-                  🗑️
-                </button>
-              {/if}
             </div>
-          </div>
-
-          <!-- Modus-Umschalter direkt am Spieler -->
-          <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
-            <span class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400">
-              Lernmodus:
+            <span class="text-xs font-extrabold text-slate-400 dark:text-slate-500 shrink-0 flex items-center gap-1">
+              <span>⚙️</span>
+              <span>›</span>
             </span>
-            <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40">
-              <button
-                type="button"
-                onclick={() => onSwitchProfileGameMode(prof.id, 'plusminus')}
-                class="px-2 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
-                  (prof.activeGameMode ?? 'mult') === 'plusminus'
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }"
-              >
-                ➕ Zahlen-Held
-              </button>
-              <button
-                type="button"
-                onclick={() => onSwitchProfileGameMode(prof.id, 'mult')}
-                class="px-2 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
-                  (prof.activeGameMode ?? 'mult') === 'mult'
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }"
-              >
-                ✖️ 1x1 Meister
-              </button>
-            </div>
-          </div>
-
-          <!-- Lernmodus-Einstellung: Geführt vs. Frei -->
-          <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
-            <div>
-              <span class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 block">
-                Lernpfad:
-              </span>
-              <span class="text-[9px] text-slate-400 block">
-                {prof.freeWorldChoice ? 'Alle Aufgaben freigeschaltet' : 'Didaktisch geführt'}
-              </span>
-            </div>
-            <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40">
-              <button
-                type="button"
-                onclick={() => onToggleFreeWorldChoice?.(prof.id, false)}
-                class="px-2 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
-                  !prof.freeWorldChoice
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }"
-                title="Didaktisch geführt: Neue Aufgaben schalten sich frei, wenn Vorstufen sitzen"
-              >
-                🔒 Didaktisch geführt
-              </button>
-              <button
-                type="button"
-                onclick={() => onToggleFreeWorldChoice?.(prof.id, true)}
-                class="px-2 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
-                  prof.freeWorldChoice
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }"
-                title="Alle Aufgaben freigeschaltet: Alles sofort üben (z. B. für Hausaufgaben)"
-              >
-                🔓 Alle freigeschaltet
-              </button>
-            </div>
-          </div>
-
-          {#if !prof.freeWorldChoice}
-            <!-- Dezenter Schalter im Geführten Modus: Lücken & Minus/Geteilt für gefestigte Bereiche -->
-            <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
-              <div>
-                <span class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 block">
-                  {prof.activeGameMode === 'mult' ? '🧩 Lücken & Geteilt' : '🧩 Lücken & Minus'}
-                </span>
-                <span class="text-[9px] text-slate-400 block">
-                  Für bereits gefestigte Bereiche dazuschalten
-                </span>
-              </div>
-              <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40 shrink-0">
-                <button
-                  type="button"
-                  onclick={() => onToggleGuidedGapAndInverse?.(prof.id, false)}
-                  aria-pressed={!profGuidedGapAndInverse}
-                  class="px-2.5 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
-                    !profGuidedGapAndInverse
-                      ? 'bg-indigo-600 text-white shadow-2xs'
-                      : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }"
-                >
-                  Aus
-                </button>
-                <button
-                  type="button"
-                  onclick={() => onToggleGuidedGapAndInverse?.(prof.id, true)}
-                  aria-pressed={profGuidedGapAndInverse}
-                  class="px-2.5 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
-                    profGuidedGapAndInverse
-                      ? 'bg-indigo-600 text-white shadow-2xs'
-                      : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }"
-                >
-                  An
-                </button>
-              </div>
-            </div>
-          {/if}
-
-          <!-- Fortschritt tracken: Aktiv vs. Eingefroren -->
-          <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
-            <div>
-              <span class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 block">
-                Fortschritt:
-              </span>
-              <span class="text-[9px] text-slate-400 block">
-                {prof.trackProgress === false ? 'Eingefroren & ausgeblendet' : 'Wird gespeichert'}
-              </span>
-            </div>
-            <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40">
-              <button
-                type="button"
-                onclick={() => onToggleTrackProgress?.(prof.id, true)}
-                class="px-2 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
-                  prof.trackProgress !== false
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }"
-                title="Fortschritt weiter aufzeichnen"
-              >
-                📊 Aktiv
-              </button>
-              <button
-                type="button"
-                onclick={() => onToggleTrackProgress?.(prof.id, false)}
-                class="px-2 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
-                  prof.trackProgress === false
-                    ? 'bg-amber-600 text-white shadow-2xs'
-                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }"
-                title="Fortschritt einfrieren und in der Hauptansicht ausblenden"
-              >
-                ⏸️ Pausieren
-              </button>
-            </div>
-          </div>
-
-          <!-- Geschwindigkeitsfeedback (Wecker) -->
-          <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
-            <div class="flex items-center gap-1.5">
-              <span class="text-xs" aria-hidden="true">⏰</span>
-              <span class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400">
-                Geschwindigkeitsfeedback
-              </span>
-            </div>
-            <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40">
-              <button
-                type="button"
-                onclick={() => onToggleTimeFeedback?.(prof.id, true)}
-                aria-pressed={profTimeFeedback}
-                class="px-2.5 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
-                  profTimeFeedback
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }"
-              >
-                An
-              </button>
-              <button
-                type="button"
-                onclick={() => onToggleTimeFeedback?.(prof.id, false)}
-                aria-pressed={!profTimeFeedback}
-                class="px-2.5 py-1 rounded-md text-[10px] font-extrabold transition cursor-pointer border-none {
-                  !profTimeFeedback
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }"
-              >
-                Aus
-              </button>
-            </div>
-          </div>
-        </div>
-      {/each}
+          </button>
+        {/each}
+      </div>
     </div>
 
     <!-- 4. BACKUP-DATEI IMPORTIEREN MIT SICHERHEITSABFRAGE -->
@@ -681,6 +476,292 @@
   </div>
 </div>
 
+<!-- POPUP: SPIELER-OPTIONEN -->
+{#if optionsProfile}
+  {@const isCurrent = optionsProfile.id === activeProfileId}
+  {@const profTimeFeedback = (optionsProfile.activeGameMode === 'mult' ? optionsProfile.multStats.timeFeedbackEnabled : optionsProfile.plusMinusStats.timeFeedbackEnabled) ?? true}
+  {@const profGuidedGapAndInverse = (optionsProfile.activeGameMode === 'mult' ? optionsProfile.multStats.guidedIncludeGapAndInverse : optionsProfile.plusMinusStats.guidedIncludeGapAndInverse) ?? false}
+  <div
+    use:scrollLock
+    class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[55] flex items-center justify-center p-3 sm:p-4 animate-fade-in overscroll-contain"
+    onclick={(e) => {
+      if (e.target === e.currentTarget) optionsProfileId = null;
+    }}
+    onkeydown={(e) => {
+      if (e.key === 'Escape') optionsProfileId = null;
+    }}
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Optionen für {optionsProfile.name}"
+  >
+    <div class="w-full max-w-md bg-white dark:bg-[#1c1c1e] border-2 border-indigo-500/30 rounded-3xl p-5 shadow-2xl max-h-[90dvh] overflow-y-auto space-y-4 animate-scale-up">
+      <!-- Header -->
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="text-3xl shrink-0">{optionsProfile.avatar}</span>
+          <div class="min-w-0">
+            <h4 class="text-base font-extrabold text-slate-900 dark:text-white m-0 truncate">
+              {optionsProfile.name}
+            </h4>
+            <p class="text-[11px] text-slate-400 m-0">
+              {optionsProfile.trackProgress === false
+                ? '⏸️ Fortschritt eingefroren'
+                : `⭐ ${optionsProfile.multStats.stars + optionsProfile.plusMinusStats.stars} gesammelte Sterne`}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick={() => (optionsProfileId = null)}
+          class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white text-xs font-bold border-none cursor-pointer flex items-center justify-center shrink-0"
+          aria-label="Optionen schließen"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Schnellaktionen: Aktivieren, Bearbeiten, Backup, Löschen -->
+      <div class="flex items-center justify-between gap-2">
+        {#if !isCurrent}
+          <button
+            type="button"
+            onclick={() => onSelectProfile(optionsProfile.id)}
+            class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold border-none cursor-pointer shadow-2xs"
+          >
+            ✓ Als aktiven Spieler wählen
+          </button>
+        {:else}
+          <span class="px-2.5 py-1 rounded-xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-black">
+            ✓ Aktiver Spieler
+          </span>
+        {/if}
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onclick={() => startEdit(optionsProfile)}
+            class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold border-none cursor-pointer"
+            title="Name & Avatar bearbeiten"
+          >
+            ✏️
+          </button>
+          <button
+            type="button"
+            onclick={() => downloadProfileBackupV3(optionsProfile)}
+            class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold border-none cursor-pointer"
+            title="Profil als Backup (.json) sichern"
+          >
+            💾
+          </button>
+          {#if profiles.length > 1}
+            <button
+              type="button"
+              onclick={() => (profToDelete = optionsProfile)}
+              class="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-bold border-none cursor-pointer"
+              title="Profil löschen"
+            >
+              🗑️
+            </button>
+          {/if}
+        </div>
+      </div>
+
+      <!-- Alle einstellbaren Optionen für diesen Teilnehmer -->
+      <div class="space-y-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60">
+        <!-- Lernmodus -->
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200">
+            Lernmodus
+          </span>
+          <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40">
+            <button
+              type="button"
+              onclick={() => onSwitchProfileGameMode(optionsProfile.id, 'plusminus')}
+              class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+                (optionsProfile.activeGameMode ?? 'mult') === 'plusminus'
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }"
+            >
+              ➕ Zahlen-Held
+            </button>
+            <button
+              type="button"
+              onclick={() => onSwitchProfileGameMode(optionsProfile.id, 'mult')}
+              class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+                (optionsProfile.activeGameMode ?? 'mult') === 'mult'
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }"
+            >
+              ✖️ 1x1 Meister
+            </button>
+          </div>
+        </div>
+
+        <!-- Lernpfad -->
+        <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200/60 dark:border-slate-700/60">
+          <div>
+            <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200 block">
+              Lernpfad
+            </span>
+            <span class="text-[10px] text-slate-400 block">
+              {optionsProfile.freeWorldChoice ? 'Alle Aufgaben freigeschaltet' : 'Didaktisch geführt'}
+            </span>
+          </div>
+          <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40 shrink-0">
+            <button
+              type="button"
+              onclick={() => onToggleFreeWorldChoice?.(optionsProfile.id, false)}
+              class="px-2 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+                !optionsProfile.freeWorldChoice
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }"
+            >
+              🔒 Geführt
+            </button>
+            <button
+              type="button"
+              onclick={() => onToggleFreeWorldChoice?.(optionsProfile.id, true)}
+              class="px-2 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+                optionsProfile.freeWorldChoice
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }"
+            >
+              🔓 Frei
+            </button>
+          </div>
+        </div>
+
+        {#if !optionsProfile.freeWorldChoice}
+          <!-- Eltern-Freischaltung für Lücken & Minus/Geteilt im Geführten Modus (Safe Default: Aus) -->
+          <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div class="min-w-0">
+              <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200 block leading-snug">
+                {(optionsProfile.activeGameMode ?? 'mult') === 'mult'
+                  ? 'Im geführten Modus auch Lücken & Geteilt freigeben'
+                  : 'Im geführten Modus auch Lücken & Minus freigeben'}
+              </span>
+              <span class="text-[10px] text-slate-400 block mt-0.5 leading-snug">
+                Standard: Aus · Ergänzt bereits gefestigte Bereiche um Lücken- &amp; Umkehraufgaben
+              </span>
+            </div>
+            <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40 shrink-0">
+              <button
+                type="button"
+                onclick={() => onToggleGuidedGapAndInverse?.(optionsProfile.id, false)}
+                aria-pressed={!profGuidedGapAndInverse}
+                class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+                  !profGuidedGapAndInverse
+                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }"
+              >
+                Aus
+              </button>
+              <button
+                type="button"
+                onclick={() => onToggleGuidedGapAndInverse?.(optionsProfile.id, true)}
+                aria-pressed={profGuidedGapAndInverse}
+                class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+                  profGuidedGapAndInverse
+                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }"
+              >
+                An
+              </button>
+            </div>
+          </div>
+        {/if}
+
+        <!-- Fortschritt tracken -->
+        <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200/60 dark:border-slate-700/60">
+          <div>
+            <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200 block">
+              Fortschritt
+            </span>
+            <span class="text-[10px] text-slate-400 block">
+              {optionsProfile.trackProgress === false ? 'Eingefroren & ausgeblendet' : 'Wird gespeichert'}
+            </span>
+          </div>
+          <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40 shrink-0">
+            <button
+              type="button"
+              onclick={() => onToggleTrackProgress?.(optionsProfile.id, true)}
+              class="px-2 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+                optionsProfile.trackProgress !== false
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }"
+            >
+              📊 Aktiv
+            </button>
+            <button
+              type="button"
+              onclick={() => onToggleTrackProgress?.(optionsProfile.id, false)}
+              class="px-2 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+                optionsProfile.trackProgress === false
+                  ? 'bg-amber-600 text-white shadow-2xs'
+                  : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }"
+            >
+              ⏸️ Pausieren
+            </button>
+          </div>
+        </div>
+
+        <!-- Geschwindigkeitsfeedback (Wecker) -->
+        <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200/60 dark:border-slate-700/60">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm" aria-hidden="true">⏰</span>
+            <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200">
+              Geschwindigkeitsfeedback
+            </span>
+          </div>
+          <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40 shrink-0">
+            <button
+              type="button"
+              onclick={() => onToggleTimeFeedback?.(optionsProfile.id, true)}
+              aria-pressed={profTimeFeedback}
+              class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+                profTimeFeedback
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }"
+            >
+              An
+            </button>
+            <button
+              type="button"
+              onclick={() => onToggleTimeFeedback?.(optionsProfile.id, false)}
+              aria-pressed={!profTimeFeedback}
+              class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+                !profTimeFeedback
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }"
+            >
+              Aus
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onclick={() => (optionsProfileId = null)}
+        class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black border-none cursor-pointer shadow-xs"
+      >
+        Fertig ✓
+      </button>
+    </div>
+  </div>
+{/if}
+
 <!-- POPUP: SPIELER LÖSCHEN -->
 {#if profToDelete}
   <div
@@ -719,6 +800,7 @@
             const target = profToDelete;
             profToDelete = null;
             if (target) {
+              if (optionsProfileId === target.id) optionsProfileId = null;
               deletedStack = [...deletedStack, target];
               onDeleteProfile(target.id);
             }
@@ -777,15 +859,6 @@
           </button>
         {/each}
       </div>
-      <ProfileSetupOptions
-        gameMode={newPlayerMode}
-        timeFeedbackEnabled={newTimeFeedback}
-        practiceOperation={newPracticeOp}
-        freeWorldChoice={newFreeWorldChoice}
-        onChangeTimeFeedback={(v) => (newTimeFeedback = v)}
-        onChangeOperation={(op) => (newPracticeOp = op)}
-        onChangeFreeWorldChoice={(v) => (newFreeWorldChoice = v)}
-      />
       <div class="flex gap-2 pt-1">
         <button
           type="button"
@@ -876,15 +949,6 @@
           ✖️ 1x1 Meister (2./3. Kl.)
         </button>
       </div>
-      <ProfileSetupOptions
-        gameMode={newPlayerMode}
-        timeFeedbackEnabled={newTimeFeedback}
-        practiceOperation={newPracticeOp}
-        freeWorldChoice={newFreeWorldChoice}
-        onChangeTimeFeedback={(v) => (newTimeFeedback = v)}
-        onChangeOperation={(op) => (newPracticeOp = op)}
-        onChangeFreeWorldChoice={(v) => (newFreeWorldChoice = v)}
-      />
       <div class="flex gap-2 pt-1">
         <button
           type="button"

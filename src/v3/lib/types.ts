@@ -98,6 +98,9 @@ export interface UserStatsV3 {
   practiceWorldScope?: PracticeWorldScope;  // Standard: 1 (bzw. 'all' im freien Modus)
   acknowledgedUnlockedWorld?: number;       // Höchste bereits bestätigte freigeschaltete Stufe (1..3)
   guidedIncludeGapAndInverse?: boolean;     // Standard: false (Lücken & Minus/Geteilt im geführten Modus für gefestigte Bereiche)
+  completedDailyMissions?: number;          // Zähler abgeschlossener Tagesmissionen pro Modus (Standard: 0)
+  milestoneAudioPlayed?: boolean;           // Wurde die Meilenstein-Sprachansage bereits abgespielt? (Standard: false)
+  missionsSinceLastReminder?: number;       // Zähler seit letzter Meilenstein-Erinnerung (alle 10 Missionen, Standard: 0)
 }
 
 export interface UserProfileV3 {

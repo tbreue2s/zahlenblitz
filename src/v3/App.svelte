@@ -18,10 +18,12 @@
     buildWeakSpotsSessionQueueV3,
     checkNeedsOnboardingV3,
     createNewProfileV3,
+    evaluateMilestoneAudioOnDailyMissionComplete,
     loadV3ProfilesAndActiveId,
     ONBOARDING_COMPLETED_KEY,
     registerDailyPracticeV3,
     saveV3ProfilesAndActiveId,
+    type MilestoneEvaluationResult,
     type NewProfileOptionsV3,
   } from './lib/storage';
   import type {
@@ -442,6 +444,21 @@
     }
   }
 
+  function handlePracticeSessionCompleted(): MilestoneEvaluationResult | null {
+    if (lastSessionSpec.type !== 'daily') return null;
+    if (activeProfile.trackProgress === false) return null;
+    if (isFreeMode) return null;
+
+    const result = evaluateMilestoneAudioOnDailyMissionComplete(
+      stats,
+      facts,
+      gameMode,
+      isFreeMode
+    );
+    updateActiveModeStats(() => result.updatedStats);
+    return result;
+  }
+
   function handleFactEvaluated(
     updatedFact: FactFamily,
     starsEarned: number,
@@ -666,6 +683,7 @@
       <PracticeView
         initialQueue={activeSessionQueue}
         soundEnabled={stats.soundEnabled}
+        {gameMode}
         guidedMode={!isFreeMode}
         {freeModeDerive}
         initialSkipDerive={skipNextInitialDerive}
@@ -673,6 +691,7 @@
         {timeFeedbackEnabled}
         onToggleTimeFeedback={handleToggleTimeFeedback}
         onFactEvaluated={handleFactEvaluated}
+        onSessionCompleted={handlePracticeSessionCompleted}
         onFinishSession={(completed) => {
           if (completed) {
             highlightStars = true;

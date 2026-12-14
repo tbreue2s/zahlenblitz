@@ -160,9 +160,6 @@
   let masteredPreviousTitle = $derived(
     getAreaTitle(gameMode, Math.max(1, unlockedWorldCount - 1) as WorldNumber)
   );
-  let guidedGapAndInverseEnabled = $derived(
-    Boolean(stats.guidedIncludeGapAndInverse)
-  );
 
   function toggleOperation(kind: OperationKind) {
     if (activeOps.includes(kind)) {
@@ -745,45 +742,21 @@
           Du beherrschst <strong>„{masteredPreviousTitle}“</strong> sicher! Jetzt ist auch <strong>„{newlyUnlockedTitle}“</strong> freigeschaltet.
         </p>
         <p class="text-[11px] text-slate-500 dark:text-slate-400 m-0 leading-relaxed">
-          Neue Aufgaben starten weiterhin erst einmal als reines {gameMode === 'mult' ? 'Mal' : 'Plus'}.
+          Neue Aufgaben starten weiterhin erst einmal als reines {gameMode === 'mult' ? 'Mal' : 'Plus'}. Eltern können im 🔒 Optionen-Menü bei Bedarf auch Lücken &amp; {gameMode === 'mult' ? 'Geteilt' : 'Minus'} freigeben.
         </p>
       </div>
 
-      <div class="space-y-2 pt-1">
-        {#if !guidedGapAndInverseEnabled}
-          <button
-            type="button"
-            onclick={() => {
-              playSuccessSound(soundEnabled, true);
-              onEnableGuidedGapAndInverse?.();
-              onAcknowledgeMilestone?.(unlockedWorldCount);
-            }}
-            class="w-full py-2.5 px-4 rounded-xl bg-[#0a6cff] hover:bg-[#2b7fff] dark:bg-[#4c9aff] dark:hover:bg-[#6aaeff] dark:text-[#00112b] text-white font-extrabold text-xs shadow-sm transition cursor-pointer border-none"
-          >
-            🧩 Lücken &amp; {gameMode === 'mult' ? 'Geteilt' : 'Minus'} für gefestigte Bereiche dazuschalten
-          </button>
-          <button
-            type="button"
-            onclick={() => {
-              playKeyTap(soundEnabled);
-              onAcknowledgeMilestone?.(unlockedWorldCount);
-            }}
-            class="w-full py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-extrabold text-xs transition cursor-pointer border-none"
-          >
-            Erstmal bei reinem {gameMode === 'mult' ? 'Mal' : 'Plus'} bleiben ✓
-          </button>
-        {:else}
-          <button
-            type="button"
-            onclick={() => {
-              playSuccessSound(soundEnabled, false);
-              onAcknowledgeMilestone?.(unlockedWorldCount);
-            }}
-            class="w-full py-2.5 px-4 rounded-xl bg-[#0a6cff] hover:bg-[#2b7fff] dark:bg-[#4c9aff] dark:hover:bg-[#6aaeff] dark:text-[#00112b] text-white font-extrabold text-xs shadow-sm transition cursor-pointer border-none"
-          >
-            Super, weiter üben! ✓
-          </button>
-        {/if}
+      <div class="pt-1">
+        <button
+          type="button"
+          onclick={() => {
+            playSuccessSound(soundEnabled, false);
+            onAcknowledgeMilestone?.(unlockedWorldCount);
+          }}
+          class="w-full py-2.5 px-4 rounded-xl bg-[#0a6cff] hover:bg-[#2b7fff] dark:bg-[#4c9aff] dark:hover:bg-[#6aaeff] dark:text-[#00112b] text-white font-extrabold text-xs shadow-sm transition cursor-pointer border-none"
+        >
+          Super, weiter üben! ✓
+        </button>
       </div>
     </div>
   </div>

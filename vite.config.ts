@@ -48,10 +48,12 @@ export default defineConfig({
         'pwa/rocket-512.png',
         'pwa/fox-180.png',
         'pwa/fox-192.png',
-        'pwa/fox-512.png'
+        'pwa/fox-512.png',
+        'audio/milestone-zahlenheld.mp3',
+        'audio/milestone-1x1.mp3'
       ],
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,mp3}'],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true

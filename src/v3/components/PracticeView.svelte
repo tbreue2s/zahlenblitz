@@ -14,7 +14,8 @@
   import type { QueuedTaskV3 } from '../lib/chapters';
   import { formatEquationPartsV3, isDerivableTask } from '../lib/generator';
   import { applySM2ToFact, FAST_THRESHOLD_MS, isDigitReversal } from '../lib/sm2';
-  import type { FactFamily } from '../lib/types';
+  import type { MilestoneEvaluationResult } from '../lib/storage';
+  import type { FactFamily, GameMode } from '../lib/types';
   import DerivePracticeView from './DerivePracticeView.svelte';
   import Keypad from './Keypad.svelte';
   import LandscapeMotivator from './LandscapeMotivator.svelte';
@@ -24,6 +25,7 @@
   interface Props {
     initialQueue: QueuedTaskV3[];
     soundEnabled: boolean;
+    gameMode?: GameMode;
     guidedMode?: boolean;
     freeModeDerive?: boolean;
     initialSkipDerive?: boolean;
@@ -36,6 +38,7 @@
       isCorrect: boolean,
       isFast: boolean
     ) => void;
+    onSessionCompleted?: () => MilestoneEvaluationResult | null;
     onFinishSession: (completed?: boolean) => void;
     onRestartSession: () => void;
   }
@@ -43,6 +46,7 @@
   let {
     initialQueue,
     soundEnabled,
+    gameMode = 'plusminus',
     guidedMode = true,
     freeModeDerive = false,
     initialSkipDerive = false,
@@ -50,6 +54,7 @@
     timeFeedbackEnabled = true,
     onToggleTimeFeedback,
     onFactEvaluated,
+    onSessionCompleted,
     onFinishSession,
     onRestartSession,
   }: Props = $props();
@@ -72,6 +77,11 @@
   let lastResponseMs = $state(0);
   let lastIsReversal = $state(false);
   let sessionFinished = $state(false);
+  let milestoneResult = $state<MilestoneEvaluationResult | null>(null);
+  let milestoneBannerDismissed = $state(false);
+  let isMilestoneAudioPlaying = $state(false);
+  let milestoneAudioEl: HTMLAudioElement | null = null;
+  let milestoneAudioTimeout: ReturnType<typeof setTimeout> | null = null;
 
   let sessionStars = $state(0);
   let sessionCorrectFirstTry = $state(0);
@@ -141,7 +151,49 @@
 
   onDestroy(() => {
     clearTimers();
+    stopMilestoneAudio();
   });
+
+  function stopMilestoneAudio() {
+    if (milestoneAudioTimeout) {
+      clearTimeout(milestoneAudioTimeout);
+      milestoneAudioTimeout = null;
+    }
+    if (milestoneAudioEl) {
+      milestoneAudioEl.pause();
+      milestoneAudioEl.currentTime = 0;
+      milestoneAudioEl = null;
+    }
+    isMilestoneAudioPlaying = false;
+  }
+
+  function playMilestoneAudio(src: string) {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
+    stopMilestoneAudio();
+    const audio = new Audio(src);
+    milestoneAudioEl = audio;
+    audio.onplay = () => {
+      isMilestoneAudioPlaying = true;
+    };
+    audio.onended = () => {
+      if (milestoneAudioEl === audio) {
+        milestoneAudioEl = null;
+      }
+      isMilestoneAudioPlaying = false;
+    };
+    audio.onerror = () => {
+      if (milestoneAudioEl === audio) {
+        milestoneAudioEl = null;
+      }
+      isMilestoneAudioPlaying = false;
+    };
+    audio.play().catch(() => {
+      if (milestoneAudioEl === audio) {
+        milestoneAudioEl = null;
+      }
+      isMilestoneAudioPlaying = false;
+    });
+  }
 
   function clearTimers() {
     if (autoNextTimeout) clearTimeout(autoNextTimeout);
@@ -341,6 +393,15 @@
       sessionFinished = true;
       playCelebrationSound(soundEnabled);
       hapticCelebration();
+      const evaluated = onSessionCompleted?.() ?? null;
+      milestoneResult = evaluated;
+      milestoneBannerDismissed = false;
+      if (evaluated?.shouldAutoPlay && evaluated.audioSrc && soundEnabled) {
+        const srcToPlay = evaluated.audioSrc;
+        milestoneAudioTimeout = setTimeout(() => {
+          playMilestoneAudio(srcToPlay);
+        }, 650);
+      }
     }
   }
 </script>
@@ -582,17 +643,69 @@
         {/if}
       </div>
 
+      {#if milestoneResult?.showBanner && milestoneResult.audioSrc && !milestoneBannerDismissed}
+        <div class="relative p-4 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/50 border-2 border-indigo-300 dark:border-indigo-700 text-left space-y-2.5 animate-fade-in">
+          <button
+            type="button"
+            onclick={() => {
+              stopMilestoneAudio();
+              milestoneBannerDismissed = true;
+            }}
+            class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-white/80 dark:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-white text-[11px] font-bold border-none cursor-pointer flex items-center justify-center"
+            aria-label="Hinweis schließen"
+          >
+            ✕
+          </button>
+          <div class="flex items-start gap-2.5 pr-6">
+            <span class="text-2xl shrink-0">🎉</span>
+            <div class="space-y-1">
+              <div class="text-xs font-black text-indigo-950 dark:text-indigo-100">
+                Meilenstein geschafft!
+              </div>
+              <p class="text-[11px] text-indigo-900/90 dark:text-indigo-200 m-0 leading-relaxed">
+                {#if gameMode === 'mult'}
+                  Die ersten Malreihen sitzen schon super! Sag deinen Eltern Bescheid – im 🔒 Optionen-Menü können sie jetzt auch <strong>Lücken- &amp; Geteiltaufgaben</strong> für dich freigeben.
+                {:else}
+                  Du hast die Plusaufgaben schon richtig gut drauf! Sag deinen Eltern Bescheid – im 🔒 Optionen-Menü können sie jetzt auch <strong>Lücken- &amp; Minusaufgaben</strong> für dich freigeben.
+                {/if}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onclick={() => {
+              if (isMilestoneAudioPlaying) {
+                stopMilestoneAudio();
+              } else if (milestoneResult?.audioSrc) {
+                playMilestoneAudio(milestoneResult.audioSrc);
+              }
+            }}
+            class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-extrabold text-xs border-none cursor-pointer shadow-xs flex items-center justify-center gap-2 transition"
+          >
+            <span>{isMilestoneAudioPlaying ? '⏹️' : '🔊'}</span>
+            <span>{isMilestoneAudioPlaying ? 'Ansage stoppen' : 'Nachricht anhören'}</span>
+          </button>
+        </div>
+      {/if}
+
       <div class="flex items-center gap-2 pt-2">
         <button
           type="button"
-          onclick={onRestartSession}
+          onclick={() => {
+            stopMilestoneAudio();
+            onRestartSession();
+          }}
           class="flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-extrabold text-xs cursor-pointer border-none"
         >
           Nochmal üben
         </button>
         <button
           type="button"
-          onclick={() => onFinishSession(true)}
+          onclick={() => {
+            stopMilestoneAudio();
+            onFinishSession(true);
+          }}
           class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs cursor-pointer border-none btn-calm-primary"
         >
           Zur Übersicht

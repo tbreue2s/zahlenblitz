@@ -115,6 +115,10 @@ export function convertV2ProfileToV3(p: any, idx = 0): UserProfileV3 {
     soundEnabled: typeof v2MultStats.soundEnabled === 'boolean' ? v2MultStats.soundEnabled : true,
     sessionSize: 10,
     practiceOperation: 'base',
+    guidedIncludeGapAndInverse: false,
+    completedDailyMissions: 0,
+    milestoneAudioPlayed: false,
+    missionsSinceLastReminder: 0,
   };
 
   const baseMultFacts = generateMultFacts();
@@ -134,6 +138,10 @@ export function convertV2ProfileToV3(p: any, idx = 0): UserProfileV3 {
     soundEnabled: typeof v2PmStats.soundEnabled === 'boolean' ? v2PmStats.soundEnabled : true,
     sessionSize: 10,
     practiceOperation: 'base',
+    guidedIncludeGapAndInverse: false,
+    completedDailyMissions: 0,
+    milestoneAudioPlayed: false,
+    missionsSinceLastReminder: 0,
   };
 
   const basePmFacts = generatePlusMinusFacts();
@@ -216,6 +224,20 @@ export function parseProfilesFromJson(rawText: string): {
       return {
         ...c,
         defaultAvatar: c.defaultAvatar || c.avatar || '🦊',
+        multStats: {
+          ...c.multStats,
+          guidedIncludeGapAndInverse: c.multStats?.guidedIncludeGapAndInverse ?? false,
+          completedDailyMissions: c.multStats?.completedDailyMissions ?? 0,
+          milestoneAudioPlayed: c.multStats?.milestoneAudioPlayed ?? false,
+          missionsSinceLastReminder: c.multStats?.missionsSinceLastReminder ?? 0,
+        },
+        plusMinusStats: {
+          ...c.plusMinusStats,
+          guidedIncludeGapAndInverse: c.plusMinusStats?.guidedIncludeGapAndInverse ?? false,
+          completedDailyMissions: c.plusMinusStats?.completedDailyMissions ?? 0,
+          milestoneAudioPlayed: c.plusMinusStats?.milestoneAudioPlayed ?? false,
+          missionsSinceLastReminder: c.plusMinusStats?.missionsSinceLastReminder ?? 0,
+        },
       } as UserProfileV3;
     }
     // Sonst als v2 konvertieren

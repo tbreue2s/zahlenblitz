@@ -11,6 +11,7 @@ import {
   getFactWorld,
   getMasteredAreaSetV3,
   getScopedFactsV3,
+  getWorldChaptersV3,
   isGuidedFactUnmasteredV3,
   isOperationUnmasteredV3,
   type QueuedTaskV3,
@@ -69,6 +70,9 @@ export function getDefaultStatsV3(): UserStatsV3 {
     practiceWorldScope: 1,
     acknowledgedUnlockedWorld: 1,
     guidedIncludeGapAndInverse: false,
+    completedDailyMissions: 0,
+    milestoneAudioPlayed: false,
+    missionsSinceLastReminder: 0,
   };
 }
 
@@ -266,6 +270,9 @@ export function loadV3ProfilesAndActiveId(): {
               practiceOperation: p.multStats.practiceOperation ?? ('base' as const),
               freeModeDerive: p.multStats.freeModeDerive ?? false,
               guidedIncludeGapAndInverse: p.multStats.guidedIncludeGapAndInverse ?? false,
+              completedDailyMissions: p.multStats.completedDailyMissions ?? 0,
+              milestoneAudioPlayed: p.multStats.milestoneAudioPlayed ?? false,
+              missionsSinceLastReminder: p.multStats.missionsSinceLastReminder ?? 0,
             },
             multFacts: (p.multFacts ?? []).map((f) => ({
               ...f,
@@ -276,6 +283,9 @@ export function loadV3ProfilesAndActiveId(): {
               practiceOperation: p.plusMinusStats.practiceOperation ?? ('base' as const),
               freeModeDerive: p.plusMinusStats.freeModeDerive ?? false,
               guidedIncludeGapAndInverse: p.plusMinusStats.guidedIncludeGapAndInverse ?? false,
+              completedDailyMissions: p.plusMinusStats.completedDailyMissions ?? 0,
+              milestoneAudioPlayed: p.plusMinusStats.milestoneAudioPlayed ?? false,
+              missionsSinceLastReminder: p.plusMinusStats.missionsSinceLastReminder ?? 0,
             },
             plusMinusFacts: (p.plusMinusFacts ?? []).map((f) => ({
               ...f,
@@ -856,6 +866,115 @@ export function buildBlitzChallengeQueueV3(
   }
 
   return result;
+}
+
+export interface MilestoneEvaluationResult {
+  updatedStats: UserStatsV3;
+  shouldAutoPlay: boolean;
+  showBanner: boolean;
+  audioSrc: string | null;
+}
+
+export function getMilestoneAudioUrl(mode: GameMode): string {
+  const file = mode === 'mult' ? 'milestone-1x1.mp3' : 'milestone-zahlenheld.mp3';
+  if (
+    typeof window !== 'undefined' &&
+    /\/(v1|v2|v3|develop)(\/|$)/.test(window.location.pathname)
+  ) {
+    return `../audio/${file}`;
+  }
+  return `./audio/${file}`;
+}
+
+/**
+ * Prüft am Ende einer abgeschlossenen Tagesmission im geführten Modus,
+ * ob der Meilenstein (80 % im ersten Bereich) erreicht ist und ob die
+ * vorab generierte HD-Sprachansage automatisch abgespielt werden soll:
+ * - Beim allerersten Erreichen des Meilensteins -> sofort abspielen, milestoneAudioPlayed = true, missionsSinceLastReminder = 0
+ * - Danach alle 10 abgeschlossenen Tagesmissionen erneut abspielen
+ * - Sobald der Eltern-Schalter (guidedIncludeGapAndInverse) aktiviert ist -> kompletter Stopp
+ */
+export function evaluateMilestoneAudioOnDailyMissionComplete(
+  stats: UserStatsV3,
+  facts: FactFamily[],
+  mode: GameMode,
+  isFreeMode = false
+): MilestoneEvaluationResult {
+  const nextCompleted = (stats.completedDailyMissions ?? 0) + 1;
+
+  if (isFreeMode) {
+    return {
+      updatedStats: {
+        ...stats,
+        completedDailyMissions: nextCompleted,
+      },
+      shouldAutoPlay: false,
+      showBanner: false,
+      audioSrc: null,
+    };
+  }
+
+  const chapters = getWorldChaptersV3(facts, mode);
+  const firstAreaMastered =
+    (chapters[0]?.star1Progress.percent ?? 0) >= 80 &&
+    (chapters[0]?.star1Progress.current ?? 0) >= 1;
+  const parentUnlocked = Boolean(stats.guidedIncludeGapAndInverse);
+
+  if (parentUnlocked || !firstAreaMastered) {
+    return {
+      updatedStats: {
+        ...stats,
+        completedDailyMissions: nextCompleted,
+      },
+      shouldAutoPlay: false,
+      showBanner: false,
+      audioSrc: null,
+    };
+  }
+
+  const audioSrc = getMilestoneAudioUrl(mode);
+  const alreadyPlayed = Boolean(stats.milestoneAudioPlayed);
+
+  if (!alreadyPlayed) {
+    return {
+      updatedStats: {
+        ...stats,
+        completedDailyMissions: nextCompleted,
+        milestoneAudioPlayed: true,
+        missionsSinceLastReminder: 0,
+      },
+      shouldAutoPlay: true,
+      showBanner: true,
+      audioSrc,
+    };
+  }
+
+  const nextReminderCount = (stats.missionsSinceLastReminder ?? 0) + 1;
+  if (nextReminderCount >= 10) {
+    return {
+      updatedStats: {
+        ...stats,
+        completedDailyMissions: nextCompleted,
+        milestoneAudioPlayed: true,
+        missionsSinceLastReminder: 0,
+      },
+      shouldAutoPlay: true,
+      showBanner: true,
+      audioSrc,
+    };
+  }
+
+  return {
+    updatedStats: {
+      ...stats,
+      completedDailyMissions: nextCompleted,
+      milestoneAudioPlayed: true,
+      missionsSinceLastReminder: nextReminderCount,
+    },
+    shouldAutoPlay: false,
+    showBanner: true,
+    audioSrc,
+  };
 }
 
 export function countDueFactsV3(facts: FactFamily[], now = Date.now()): number {

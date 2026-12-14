@@ -303,6 +303,8 @@ console.log('✓ Test 4 bestanden: SM-2 Engine bewertet fair, differenziert Zeit
 import {
   buildDailySessionQueueV3,
   buildRowSessionQueueV3,
+  evaluateMilestoneAudioOnDailyMissionComplete,
+  getDefaultStatsV3,
   getWeakSpotFactsV3,
   buildWeakSpotsSessionQueueV3,
   buildBlitzChallengeQueueV3,
@@ -812,5 +814,108 @@ const dFail = applySM2ToFact(d3.updatedFact, 'mult', false, 4000, Date.now(), fa
 assert.strictEqual(dFail.updatedFact.directSolves, 0, 'Fehler muss directSolves auf 0 zurücksetzen');
 
 console.log('✓ Test 9 bestanden: Freie 3-Zeilen-Herleitung, directSolves-Migration & adaptive Steuerung.');
+
+// --- TEST 10: Meilenstein-Sprachausgabe & Eltern-Schalter Trigger-Logik ---
+let testStats = getDefaultStatsV3();
+assert.strictEqual(testStats.guidedIncludeGapAndInverse, false, 'Safe-Default für Eltern-Schalter muss false sein');
+assert.strictEqual(testStats.completedDailyMissions, 0, 'completedDailyMissions Standard = 0');
+assert.strictEqual(testStats.milestoneAudioPlayed, false, 'milestoneAudioPlayed Standard = false');
+assert.strictEqual(testStats.missionsSinceLastReminder, 0, 'missionsSinceLastReminder Standard = 0');
+
+// 1) Vor 80 % Fortschritt im 1. Bereich (35 von 45 Aufgaben = 78 %): kein Audio, kein Banner
+let area1Seen = 0;
+const pmUnder80 = generatePlusMinusFacts().map((f) => {
+  if (getFactWorld(f) === 1 && area1Seen < 35) {
+    area1Seen++;
+    return {
+      ...f,
+      totalAttempts: 1,
+      correctAttempts: 1,
+      repetitions: 1,
+      lastQuality: 3 as const,
+      masteredVariants: ['add' as const],
+    };
+  }
+  return f;
+});
+const before80 = evaluateMilestoneAudioOnDailyMissionComplete(testStats, pmUnder80, 'plusminus', false);
+assert.strictEqual(before80.shouldAutoPlay, false, 'Unter 80 % darf kein Audio automatisch starten');
+assert.strictEqual(before80.showBanner, false, 'Unter 80 % darf kein Meilenstein-Banner erscheinen');
+assert.strictEqual(before80.updatedStats.completedDailyMissions, 1);
+assert.strictEqual(before80.updatedStats.milestoneAudioPlayed, false);
+testStats = before80.updatedStats;
+
+// 2) Exakt beim Erreichen von 80 % (36 von 45 Aufgaben = 80 %): automatischer Trigger!
+let area1Count80 = 0;
+const pmAt80 = generatePlusMinusFacts().map((f) => {
+  if (getFactWorld(f) === 1 && area1Count80 < 36) {
+    area1Count80++;
+    return {
+      ...f,
+      totalAttempts: 1,
+      correctAttempts: 1,
+      repetitions: 1,
+      lastQuality: 3 as const,
+      masteredVariants: ['add' as const],
+    };
+  }
+  return f;
+});
+const onMilestone = evaluateMilestoneAudioOnDailyMissionComplete(testStats, pmAt80, 'plusminus', false);
+assert.strictEqual(onMilestone.shouldAutoPlay, true, 'Bei genau 80 % muss die MP3 automatisch starten');
+assert.strictEqual(onMilestone.showBanner, true, 'Meilenstein-Banner muss angezeigt werden');
+assert.ok(onMilestone.audioSrc?.endsWith('milestone-zahlenheld.mp3'), 'Zahlen-Held muss milestone-zahlenheld.mp3 nutzen');
+assert.strictEqual(onMilestone.updatedStats.completedDailyMissions, 2);
+assert.strictEqual(onMilestone.updatedStats.milestoneAudioPlayed, true);
+assert.strictEqual(onMilestone.updatedStats.missionsSinceLastReminder, 0);
+testStats = onMilestone.updatedStats;
+
+// 3) Danach 9 Tagesmissionen stumm (Banner bleibt sichtbar, missionsSinceLastReminder 1..9)
+for (let m = 1; m <= 9; m++) {
+  const silentRes = evaluateMilestoneAudioOnDailyMissionComplete(testStats, pmAt80, 'plusminus', false);
+  assert.strictEqual(silentRes.shouldAutoPlay, false, `Mission ${m} nach Meilenstein muss stumm bleiben`);
+  assert.strictEqual(silentRes.showBanner, true, `Banner bleibt bei Mission ${m} verfügbar`);
+  assert.strictEqual(silentRes.updatedStats.missionsSinceLastReminder, m);
+  testStats = silentRes.updatedStats;
+}
+
+// 4) Bei der 10. Tagesmission wieder automatischer Trigger & Zähler-Reset auf 0!
+const tenthRes = evaluateMilestoneAudioOnDailyMissionComplete(testStats, pmAt80, 'plusminus', false);
+assert.strictEqual(tenthRes.shouldAutoPlay, true, 'Bei der 10. Tagesmission muss Erinnerung wieder automatisch abspielen');
+assert.strictEqual(tenthRes.showBanner, true);
+assert.strictEqual(tenthRes.updatedStats.missionsSinceLastReminder, 0, 'Zähler muss nach 10. Mission zurückgesetzt werden');
+testStats = tenthRes.updatedStats;
+
+// 5) Kompletter Stopp, sobald Eltern-Schalter aktiviert wird
+const afterParentEnable = evaluateMilestoneAudioOnDailyMissionComplete(
+  { ...testStats, guidedIncludeGapAndInverse: true },
+  pmAt80,
+  'plusminus',
+  false
+);
+assert.strictEqual(afterParentEnable.shouldAutoPlay, false, 'Nach Eltern-Freigabe darf kein Autoplay mehr erfolgen');
+assert.strictEqual(afterParentEnable.showBanner, false, 'Nach Eltern-Freigabe darf kein Banner mehr erscheinen');
+
+// 6) Auch für 1x1 Meister prüfen (milestone-1x1.mp3 ab 80 % = 52 von 64 Aufgaben)
+let multCount80 = 0;
+const multAt80 = generateMultFacts().map((f) => {
+  if (getFactWorld(f) === 1 && multCount80 < 52) {
+    multCount80++;
+    return {
+      ...f,
+      totalAttempts: 1,
+      correctAttempts: 1,
+      repetitions: 1,
+      lastQuality: 3 as const,
+      masteredVariants: ['mult' as const],
+    };
+  }
+  return f;
+});
+const multMilestone = evaluateMilestoneAudioOnDailyMissionComplete(getDefaultStatsV3(), multAt80, 'mult', false);
+assert.strictEqual(multMilestone.shouldAutoPlay, true);
+assert.ok(multMilestone.audioSrc?.endsWith('milestone-1x1.mp3'), '1x1 muss milestone-1x1.mp3 nutzen');
+
+console.log('✓ Test 10 bestanden: Meilenstein-Sprachausgabe (0%..79% stumm -> 80% Trigger -> 9x stumm -> 10. Trigger -> Stopp nach Freigabe).');
 
 console.log('=== ALLE DIDAKTISCHEN TESTS ERFOLGREICH BESTANDEN! ===');
