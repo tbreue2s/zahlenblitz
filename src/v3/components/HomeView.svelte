@@ -608,17 +608,8 @@
     </div>
   </section>
 
-  <!-- 6. FOOTER: OPTIONEN, IMPRESSUM & DATENSCHUTZ, RELOAD -->
-  <footer class="pt-2 pb-4 px-1 flex items-center justify-between text-[#6b7280] dark:text-[#98989f] text-[11.5px]">
-    <button
-      type="button"
-      onclick={() => (showParentalGate = true)}
-      class="hover:text-[#0f1115] dark:hover:text-white flex items-center gap-1.5 bg-transparent border-none p-0 cursor-pointer text-[11.5px] font-semibold"
-    >
-      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
-      <span>Optionen</span>
-    </button>
-
+  <!-- 6. FOOTER: IMPRESSUM & DATENSCHUTZ -->
+  <footer class="pt-2 pb-4 px-1 flex items-center justify-center text-[#6b7280] dark:text-[#98989f] text-[11.5px]">
     <button
       type="button"
       onclick={onOpenLegal}
@@ -626,19 +617,6 @@
     >
       Impressum &amp; Datenschutz
     </button>
-
-    <div class="flex items-center gap-1.5 text-[11.5px]">
-      <span>Version 1.0</span>
-      <button
-        type="button"
-        onclick={() => window.location.reload()}
-        class="hover:text-[#0f1115] dark:hover:text-white bg-transparent border-none p-0 cursor-pointer leading-none transition flex items-center"
-        title="App neu laden (nach Updates)"
-        aria-label="App neu laden"
-      >
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
-      </button>
-    </div>
   </footer>
 </div>
 
