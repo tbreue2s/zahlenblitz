@@ -476,25 +476,27 @@
           {/each}
         </div>
 
-        <!-- Herleiten-Toggle im Freien Modus (Standard: aus) -->
-        <button
-          type="button"
-          onclick={() => {
-            playKeyTap(soundEnabled);
-            onToggleFreeModeDerive?.(!freeModeDerive);
-          }}
-          aria-pressed={freeModeDerive}
-          class="w-full py-2 px-3 rounded-2xl border text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.99] {
-            freeModeDerive
-              ? 'bg-amber-100 dark:bg-amber-950/60 border-amber-400 dark:border-amber-600 text-amber-900 dark:text-amber-200 shadow-2xs'
-              : 'bg-[#f6f7f9] dark:bg-white/[0.06] border-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white'
-          }"
-        >
-          <span>💡 Herleiten</span>
-          {#if freeModeDerive}
-            <span class="text-[10px] font-black leading-none" aria-hidden="true">✓</span>
-          {/if}
-        </button>
+        {#if gameMode === 'mult'}
+          <!-- Herleiten-Toggle im Freien Modus nur für 1x1 Meister (Standard: aus) -->
+          <button
+            type="button"
+            onclick={() => {
+              playKeyTap(soundEnabled);
+              onToggleFreeModeDerive?.(!freeModeDerive);
+            }}
+            aria-pressed={freeModeDerive}
+            class="w-full py-2 px-3 rounded-2xl border text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.99] {
+              freeModeDerive
+                ? 'bg-amber-100 dark:bg-amber-950/60 border-amber-400 dark:border-amber-600 text-amber-900 dark:text-amber-200 shadow-2xs'
+                : 'bg-[#f6f7f9] dark:bg-white/[0.06] border-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white'
+            }"
+          >
+            <span>💡 Herleiten</span>
+            {#if freeModeDerive}
+              <span class="text-[10px] font-black leading-none" aria-hidden="true">✓</span>
+            {/if}
+          </button>
+        {/if}
       </div>
     {/if}
 

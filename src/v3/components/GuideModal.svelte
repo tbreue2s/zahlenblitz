@@ -66,7 +66,7 @@
           🔓 Freier Modus
         </div>
         <p class="text-[11px] text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
-          Alle 100 Aufgaben sofort freigeschaltet. Aufgabenarten (<strong>Mal / Lücken / Geteilt</strong> bzw. <strong>Plus / Lücken / Minus</strong>), Lernbereiche und <strong>💡 Herleiten</strong> lassen sich frei kombinieren.
+          Alle 100 Aufgaben sofort freigeschaltet. Aufgabenarten (<strong>Mal / Lücken / Geteilt</strong> bzw. <strong>Plus / Lücken / Minus</strong>), Lernbereiche und <strong>💡 Herleiten</strong> (im 1×1) lassen sich frei kombinieren.
         </p>
       </div>
 
