@@ -76,7 +76,7 @@
         </div>
         <p class="text-[11px] text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
           Schwere 1×1-Aufgaben (aus den Reihen 3, 4, 6, 7, 8, 9) lassen sich in zwei leichte <strong>Kernaufgaben</strong> (mit 1, 2, 5 oder 10) zerlegen und in drei Zeilen eintragen: z. B. für <strong>7 · 8</strong> erst <strong>5 · 8 = 40</strong>, darunter <strong>2 · 8 = 16</strong> und in Zeile 3 <strong>40 + 16 = 56</strong> (genauso funktioniert auch Minus, z. B. 10 · 8 − 3 · 8).<br />
-          <strong>Wann Herleiten verschwindet &amp; abschalten:</strong> Im <em>Geführten Modus</em> verschwindet die Herleitung für eine Aufgabe automatisch, sobald sie <strong>3× direkt richtig</strong> (über <strong>„⚡ Direkt lösen“</strong>) gelöst wurde – bei einem Fehler erscheint sie wieder als Unterstützung. Zudem kannst du im <strong>❓ Hilfe</strong>-Menü der Aufgabe Herleiten für die laufende Runde abschalten. Im <em>Freien Modus</em> steuerst du es jederzeit über den Schalter <strong>„💡 Herleiten“</strong> auf der Startseite oder über <strong>❓ Hilfe</strong>.
+          <strong>Wann Herleiten verschwindet &amp; direkt lösen:</strong> Im <em>Geführten Modus</em> verschwindet die Herleitung für eine Aufgabe automatisch, sobald sie <strong>3× direkt richtig</strong> (über <strong>„⚡ Direkt lösen“</strong>) gelöst wurde – bei einem Fehler erscheint sie wieder als Unterstützung. Im <em>Freien Modus</em> steuerst du es jederzeit über den Schalter <strong>„💡 Herleiten“</strong> auf der Startseite oder überspringst einzelne Aufgaben mit <strong>„⚡ Direkt lösen“</strong>.
         </p>
       </div>
 

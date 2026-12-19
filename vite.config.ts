@@ -50,7 +50,11 @@ export default defineConfig({
         'pwa/fox-192.png',
         'pwa/fox-512.png',
         'audio/milestone-zahlenheld.mp3',
-        'audio/milestone-1x1.mp3'
+        'audio/milestone-1x1.mp3',
+        'audio/derive-help-intro.mp3',
+        'audio/derive-help-step1.mp3',
+        'audio/derive-help-step2.mp3',
+        'audio/derive-help-step3.mp3'
       ],
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,mp3}'],

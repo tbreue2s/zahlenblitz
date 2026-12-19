@@ -802,47 +802,18 @@
       </div>
 
       <p class="text-xs text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
-        Schwere Malaufgaben zerlegst du in zwei leichte <strong>Kernaufgaben</strong> (mit <strong>1, 2, 5 oder 10</strong>) und rechnest die beiden Ergebnisse am Ende mit <strong>+</strong> oder <strong>−</strong> zusammen.
+        Schwere Malaufgaben zerlegst du in zwei leichte <strong>Kernaufgaben</strong> (mit <strong>1, 2, 5 oder 10</strong>). Im folgenden Beispiel mit <strong>7 · 8</strong> also zum Beispiel <strong>5 · 8 + 2 · 8</strong>. Diese Teilaufgaben kannst du einzeln ausrechnen und dann die Ergebnisse in der dritten Zeile zusammenrechnen.
       </p>
 
-      <DeriveHelpAnimation />
+      <DeriveHelpAnimation {soundEnabled} />
 
-      <div class="p-3 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 space-y-2">
+      <div class="p-3 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 space-y-1">
         <div class="text-xs font-black text-amber-900 dark:text-amber-200">
           Du möchtest lieber direkt rechnen?
         </div>
-        {#if onDisableDerive}
-          <p class="text-[11px] text-amber-800/90 dark:text-amber-300/90 m-0 leading-snug">
-            {#if guidedMode}
-              Du kannst Herleiten für diese Übungsrunde abschalten (und wenn du eine Aufgabe 3× direkt löst, verschwindet Herleiten für sie automatisch).
-            {:else}
-              Im Freien Modus kannst du Herleiten hier dauerhaft ausschalten (auf der Startseite unter „💡 Herleiten“ jederzeit wieder einschaltbar).
-            {/if}
-          </p>
-          <button
-            type="button"
-            onclick={() => {
-              playKeyTap(soundEnabled);
-              showHelpModal = false;
-              onDisableDerive?.();
-            }}
-            class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs border-none cursor-pointer transition"
-          >
-            {guidedMode ? '⚡ Herleiten für diese Runde abschalten' : '💡 Herleiten abschalten'}
-          </button>
-        {:else if onSkipToDirect}
-          <button
-            type="button"
-            onclick={() => {
-              playKeyTap(soundEnabled);
-              showHelpModal = false;
-              onSkipToDirect?.();
-            }}
-            class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs border-none cursor-pointer transition"
-          >
-            ⚡ Stattdessen direkt lösen
-          </button>
-        {/if}
+        <p class="text-[11px] text-amber-800/90 dark:text-amber-300/90 m-0 leading-snug">
+          Wenn Du lieber direkt rechnen möchtest, klicke in der Aufgabe auf <strong>„Direkt lösen“</strong> oder schalte es auf der Startseite ab.
+        </p>
       </div>
 
       <button
