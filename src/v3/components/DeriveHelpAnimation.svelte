@@ -425,10 +425,5 @@
         </button>
       {/if}
     </div>
-    <p class="text-[10px] font-semibold m-0 {paused ? 'text-[#0a6cff] dark:text-[#4c9aff]' : 'text-slate-400 dark:text-slate-500'}">
-      {paused
-        ? '👈 👉 Pausiert – nach links oder rechts wischen zum Blättern (ohne Ton)'
-        : 'Tipp: Mit „⏸ Pause“ kannst du zwischen den Bildern hin- und herwischen.'}
-    </p>
   </div>
 </div>
