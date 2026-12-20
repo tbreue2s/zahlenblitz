@@ -202,27 +202,27 @@
 
 <div class="app-container-wide space-y-3.5 pb-8 text-[#0f1115] dark:text-white">
   <!-- 1. KOPFZEILE MIT PROFIL, STERNEN & EINSTELLUNGEN -->
-  <header class="flex items-center justify-between px-1 pt-1 relative">
+  <header class="flex items-center justify-between gap-2 px-0.5 sm:px-1 pt-1 relative">
     <!-- Profil-Button -->
-    <div class="relative">
+    <div class="relative min-w-0 flex-1">
       <button
         type="button"
         onclick={() => (showUserDropdown = !showUserDropdown)}
-        class="flex items-center gap-3 text-left bg-transparent border-none p-0 cursor-pointer"
+        class="flex items-center gap-2 sm:gap-3 text-left bg-transparent border-none p-0 cursor-pointer max-w-full"
         aria-haspopup="true"
         aria-expanded={showUserDropdown}
       >
-        <div class="w-12 h-12 rounded-full bg-[#e8f0ff] dark:bg-[#4c9aff]/15 flex items-center justify-center text-2xl">
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#e8f0ff] dark:bg-[#4c9aff]/15 flex items-center justify-center text-xl sm:text-2xl shrink-0">
           {activeProfile.avatar}
         </div>
-        <div>
-          <div class="flex items-center gap-1.5">
-            <span class="font-extrabold text-xl tracking-tight leading-tight text-[#0f1115] dark:text-white">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1 sm:gap-1.5">
+            <span class="font-extrabold text-base sm:text-xl tracking-tight leading-tight text-[#0f1115] dark:text-white truncate">
               {activeProfile.name}
             </span>
-            <span class="text-[10px] text-[#6b7280] dark:text-[#98989f] font-black">▾</span>
+            <span class="text-[10px] text-[#6b7280] dark:text-[#98989f] font-black shrink-0">▾</span>
           </div>
-          <span class="text-xs font-bold text-[#0a6cff] dark:text-[#4c9aff]">
+          <span class="text-[11px] sm:text-xs font-bold text-[#0a6cff] dark:text-[#4c9aff] whitespace-nowrap block">
             {gameMode === 'mult' ? '1x1 Meister' : 'Zahlen-Held'}
           </span>
         </div>
@@ -283,7 +283,7 @@
     </div>
 
     <!-- Stats & Quick Actions -->
-    <div class="flex items-center gap-1.5 sm:gap-2 text-sm font-bold shrink-0">
+    <div class="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-bold shrink-0">
       <!-- Sterne (Klick öffnet Sticker-Album & Belohnungen) -->
       {#if !isProgressPaused}
       <button
@@ -292,7 +292,7 @@
           showStickerModal = true;
           onAcknowledgeStars?.();
         }}
-        class="relative h-10 px-3.5 rounded-full flex items-center gap-1.5 font-extrabold text-[#0f1115] dark:text-white bg-white dark:bg-[#1c1c1e] ring-1 ring-inset cursor-pointer transition active:scale-95 {
+        class="relative h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-full flex items-center gap-1 sm:gap-1.5 font-extrabold text-[#0f1115] dark:text-white bg-white dark:bg-[#1c1c1e] ring-1 ring-inset cursor-pointer transition active:scale-95 {
           shouldPulseStars
             ? 'ring-amber-500/80 dark:ring-amber-400/80 animate-star-pulse'
             : 'ring-black/[0.08] dark:ring-white/[0.09]'
@@ -300,7 +300,7 @@
         title="{stats.stars} gesammelte Sterne · Tippe für dein Sticker-Album"
         aria-label="Sticker-Album öffnen, {stats.stars} Sterne gesammelt"
       >
-        <svg class="w-[18px] h-[18px] text-amber-500 transition-transform {shouldPulseStars ? 'scale-110' : ''}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 18.2 5.8 21.5 7 14.7l-5-4.9 6.9-1z"/></svg>
+        <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px] text-amber-500 transition-transform {shouldPulseStars ? 'scale-110' : ''}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 18.2 5.8 21.5 7 14.7l-5-4.9 6.9-1z"/></svg>
         <span>{stats.stars}</span>
         {#if shouldPulseStars}
           <span
@@ -315,14 +315,14 @@
       <button
         type="button"
         onclick={onToggleTimeFeedback}
-        class="w-10 h-10 rounded-full flex items-center justify-center text-[#0f1115] dark:text-white bg-white dark:bg-[#1c1c1e] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.09] cursor-pointer transition active:scale-95"
+        class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#0f1115] dark:text-white bg-white dark:bg-[#1c1c1e] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.09] cursor-pointer transition active:scale-95"
         title={timeFeedbackEnabled ? 'Zeit-Feedback ausblenden (ruhiges Üben)' : 'Zeit-Feedback einblenden'}
         aria-label={timeFeedbackEnabled ? 'Zeit-Feedback ausschalten' : 'Zeit-Feedback einschalten'}
       >
         {#if timeFeedbackEnabled}
-          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></svg>
+          <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></svg>
         {:else}
-          <svg class="w-[18px] h-[18px] opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+          <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px] opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
         {/if}
       </button>
 
@@ -330,14 +330,14 @@
       <button
         type="button"
         onclick={onToggleSound}
-        class="w-10 h-10 rounded-full flex items-center justify-center text-[#0f1115] dark:text-white bg-white dark:bg-[#1c1c1e] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.09] cursor-pointer transition active:scale-95"
+        class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#0f1115] dark:text-white bg-white dark:bg-[#1c1c1e] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.09] cursor-pointer transition active:scale-95"
         title={soundEnabled ? 'Ton stumm' : 'Ton an'}
         aria-label={soundEnabled ? 'Ton stumm schalten' : 'Ton einschalten'}
       >
         {#if soundEnabled}
-          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 5.5a9 9 0 010 13"/></svg>
+          <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 5.5a9 9 0 010 13"/></svg>
         {:else}
-          <svg class="w-[18px] h-[18px] opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+          <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px] opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
         {/if}
       </button>
 
@@ -348,23 +348,23 @@
           playKeyTap(soundEnabled);
           showGuideModal = true;
         }}
-        class="w-10 h-10 rounded-full flex items-center justify-center text-[#0f1115] dark:text-white bg-white dark:bg-[#1c1c1e] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.09] cursor-pointer transition active:scale-95"
+        class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#0f1115] dark:text-white bg-white dark:bg-[#1c1c1e] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.09] cursor-pointer transition active:scale-95"
         title="Anleitung anzeigen"
         aria-label="Kurzanleitung öffnen"
       >
-        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
       </button>
 
       <!-- Einstellungen (mit Eltern-Gate geschützt) -->
       <button
         type="button"
         onclick={() => (showParentalGate = true)}
-        class="relative w-10 h-10 rounded-full flex items-center justify-center text-[#0f1115] dark:text-white bg-white dark:bg-[#1c1c1e] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.09] cursor-pointer transition active:scale-95"
+        class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#0f1115] dark:text-white bg-white dark:bg-[#1c1c1e] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.09] cursor-pointer transition active:scale-95"
         title="Elternbereich &amp; Optionen (gesichert)"
         aria-label="Optionen öffnen"
       >
-        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-        <svg class="absolute right-1.5 bottom-1.5 w-2.5 h-2.5 bg-white dark:bg-[#1c1c1e] rounded-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+        <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg class="absolute right-1 bottom-1 sm:right-1.5 sm:bottom-1.5 w-2.5 h-2.5 bg-white dark:bg-[#1c1c1e] rounded-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
       </button>
     </div>
   </header>
@@ -385,7 +385,7 @@
           onToggleFreeMode?.(false);
         }}
         aria-pressed={!isFreeMode}
-        class="py-2 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer border-none flex items-center justify-center gap-1.5 {
+        class="py-2 px-2 sm:px-3 rounded-xl text-xs font-extrabold transition cursor-pointer border-none flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap {
           !isFreeMode
             ? 'bg-[#0a6cff] dark:bg-[#4c9aff] text-white dark:text-[#00112b] shadow-2xs'
             : 'bg-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white'
@@ -401,7 +401,7 @@
           onToggleFreeMode?.(true);
         }}
         aria-pressed={isFreeMode}
-        class="py-2 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer border-none flex items-center justify-center gap-1.5 {
+        class="py-2 px-2 sm:px-3 rounded-xl text-xs font-extrabold transition cursor-pointer border-none flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap {
           isFreeMode
             ? 'bg-[#0a6cff] dark:bg-[#4c9aff] text-white dark:text-[#00112b] shadow-2xs'
             : 'bg-transparent text-[#4b5563] dark:text-[#98989f] hover:text-[#0f1115] dark:hover:text-white'
