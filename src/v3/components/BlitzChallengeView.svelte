@@ -279,8 +279,9 @@
   </div>
 
   {#if !isGameOver && currentTask && equationParts}
-    <!-- AUFGABEN-KARTE -->
-    <div class="bg-white dark:bg-[#1c1c1e] border-2 rounded-3xl p-6 sm:p-7 shadow-xl text-center space-y-4 transition-colors {
+    <div class={keypadLayout === 'pin' ? 'grid grid-cols-[minmax(0,1fr)_156px] sm:grid-cols-[minmax(0,1fr)_220px] md:grid-cols-[minmax(0,1fr)_250px] items-center gap-2.5 sm:gap-4' : 'space-y-4'}>
+      <!-- AUFGABEN-KARTE -->
+      <div class="bg-white dark:bg-[#1c1c1e] border-2 rounded-3xl {keypadLayout === 'pin' ? 'p-4 sm:p-7' : 'p-6 sm:p-7'} shadow-xl text-center space-y-4 transition-colors {
       flashEffect === 'green'
         ? 'border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/30'
         : flashEffect === 'red'
@@ -297,13 +298,13 @@
       </div>
 
       <!-- Gleichung mit Eingabefeld -->
-      <div class="flex items-center justify-center gap-2 text-4xl sm:text-5xl font-black text-slate-900 dark:text-white my-3 select-none">
+      <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 {keypadLayout === 'pin' ? 'text-2xl sm:text-4xl' : 'text-4xl sm:text-5xl'} font-black text-slate-900 dark:text-white my-3 select-none">
         {#if equationParts.left}
           <span>{equationParts.left}</span>
         {/if}
 
         <div
-          class="min-w-20 px-3 py-1 rounded-2xl border-2 text-center transition-all {
+          class="{keypadLayout === 'pin' ? 'min-w-14 sm:min-w-20 px-2.5 sm:px-3' : 'min-w-20 px-3'} py-1 rounded-2xl border-2 text-center transition-all {
             flashEffect === 'green'
               ? 'border-emerald-500 bg-emerald-100 dark:bg-emerald-950 text-emerald-600'
               : flashEffect === 'red'
@@ -334,6 +335,7 @@
       onDelete={handleDelete}
       onSubmit={handleSubmit}
     />
+    </div>
   {:else if isGameOver}
     <!-- END-BILDSCHIRM / HIGHSCORE -->
     <div class="bg-white dark:bg-[#1c1c1e] border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl text-center space-y-5 animate-fade-in">

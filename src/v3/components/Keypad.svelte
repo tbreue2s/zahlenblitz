@@ -84,8 +84,8 @@
 </script>
 
 {#if layout === 'pin'}
-  <div class="w-full max-w-[320px] sm:max-w-[360px] mx-auto select-none" role="group" aria-label="Ziffernblock (PIN-Format)">
-    <div class="grid grid-cols-3 gap-2 sm:gap-2.5">
+  <div class="w-full select-none" role="group" aria-label="Ziffernblock (PIN-Format)">
+    <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
       {#each pinDigits as d (d)}
         <button
           type="button"
