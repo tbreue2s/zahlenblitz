@@ -1,17 +1,19 @@
 <script lang="ts">
   import { playKeyTap } from '../lib/audio';
   import { normalizePracticeOperations } from '../lib/generator';
-  import type { GameMode, OperationKind, PracticeOperation } from '../lib/types';
+  import type { GameMode, KeypadLayout, OperationKind, PracticeOperation } from '../lib/types';
 
   interface Props {
     gameMode: GameMode;
     timeFeedbackEnabled: boolean;
     practiceOperation: PracticeOperation;
     freeWorldChoice: boolean;
+    keypadLayout: KeypadLayout;
     soundEnabled?: boolean;
     onChangeTimeFeedback: (enabled: boolean) => void;
     onChangeOperation: (op: PracticeOperation) => void;
     onChangeFreeWorldChoice: (freeChoice: boolean) => void;
+    onChangeKeypadLayout: (layout: KeypadLayout) => void;
   }
 
   let {
@@ -19,10 +21,12 @@
     timeFeedbackEnabled,
     practiceOperation,
     freeWorldChoice,
+    keypadLayout,
     soundEnabled = true,
     onChangeTimeFeedback,
     onChangeOperation,
     onChangeFreeWorldChoice,
+    onChangeKeypadLayout,
   }: Props = $props();
 
   let activeOps = $derived(normalizePracticeOperations(practiceOperation));
@@ -165,6 +169,48 @@
         }"
       >
         Aus
+      </button>
+    </div>
+  </div>
+
+  <!-- Eingabe-Tastenfeld (Zahlenstrahl vs. PIN-Nummernblock) -->
+  <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="text-base" aria-hidden="true">⌨️</span>
+      <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200 truncate">
+        Tastenfeld
+      </span>
+    </div>
+    <div class="inline-flex rounded-lg p-0.5 bg-slate-200/80 dark:bg-slate-800 border border-slate-300/40 dark:border-slate-700/60 shrink-0">
+      <button
+        type="button"
+        onclick={() => {
+          playKeyTap(soundEnabled);
+          onChangeKeypadLayout('row');
+        }}
+        aria-pressed={keypadLayout === 'row'}
+        class="px-2 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+          keypadLayout === 'row'
+            ? 'bg-indigo-600 text-white shadow-2xs'
+            : 'bg-transparent text-slate-600 dark:text-slate-300'
+        }"
+      >
+        Zahlenstrahl
+      </button>
+      <button
+        type="button"
+        onclick={() => {
+          playKeyTap(soundEnabled);
+          onChangeKeypadLayout('pin');
+        }}
+        aria-pressed={keypadLayout === 'pin'}
+        class="px-2 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+          keypadLayout === 'pin'
+            ? 'bg-indigo-600 text-white shadow-2xs'
+            : 'bg-transparent text-slate-600 dark:text-slate-300'
+        }"
+      >
+        Nummernblock
       </button>
     </div>
   </div>

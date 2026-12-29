@@ -16,6 +16,7 @@
   import { buildBlitzChallengeQueueV3 } from '../lib/storage';
   import type {
     FactFamily,
+    KeypadLayout,
     PracticeOperation,
     PracticeWorldScope,
   } from '../lib/types';
@@ -26,6 +27,7 @@
     facts: FactFamily[];
     currentHighscore: number;
     soundEnabled: boolean;
+    keypadLayout?: KeypadLayout;
     onToggleSound?: () => void;
     freeWorldChoice?: boolean;
     practiceOperation?: PracticeOperation;
@@ -40,6 +42,7 @@
     facts,
     currentHighscore,
     soundEnabled,
+    keypadLayout = 'row',
     onToggleSound,
     freeWorldChoice = false,
     practiceOperation = 'base',
@@ -323,6 +326,7 @@
 
     <!-- Ziffernblock -->
     <Keypad
+      layout={keypadLayout}
       disabled={isGameOver || isResetting}
       canSubmit={inputDigits.length > 0}
       canDelete={inputDigits.length > 0}

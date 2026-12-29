@@ -71,7 +71,7 @@
         <strong>Kein Profiling, kein Tracking, keine Werbe-IDs:</strong> Es findet keinerlei Verhaltensbeobachtung, Werbetracking oder Weitergabe an Werbenetzwerke oder Analyseanbieter statt.
       </li>
       <li>
-        <strong>Kindersicherung (Parental Gate):</strong> Einstellungen mit Elternbezug (wie das Sichern, Wiederherstellen oder Zurücksetzen von Profilen) sind durch eine mathematische Kindersicherung geschützt, die nur von Erwachsenen gelöst werden kann.
+        <strong>Kindersicherung (Parental Gate):</strong> Einstellungen mit Elternbezug (wie das Sichern, Wiederherstellen oder Zurücksetzen von Profilen) sind durch eine Kindersicherung (Parental Gate) geschützt, die nur von Erwachsenen gelöst werden kann.
       </li>
     </ul>
 

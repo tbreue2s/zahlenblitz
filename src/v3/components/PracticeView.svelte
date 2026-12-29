@@ -15,7 +15,7 @@
   import { formatEquationPartsV3, isDerivableTask } from '../lib/generator';
   import { applySM2ToFact, FAST_THRESHOLD_MS, isDigitReversal } from '../lib/sm2';
   import type { MilestoneEvaluationResult } from '../lib/storage';
-  import type { FactFamily, GameMode } from '../lib/types';
+  import type { FactFamily, GameMode, KeypadLayout } from '../lib/types';
   import DerivePracticeView from './DerivePracticeView.svelte';
   import Keypad from './Keypad.svelte';
   import LandscapeMotivator from './LandscapeMotivator.svelte';
@@ -26,6 +26,7 @@
     initialQueue: QueuedTaskV3[];
     soundEnabled: boolean;
     gameMode?: GameMode;
+    keypadLayout?: KeypadLayout;
     guidedMode?: boolean;
     freeModeDerive?: boolean;
     initialSkipDerive?: boolean;
@@ -48,6 +49,7 @@
     initialQueue,
     soundEnabled,
     gameMode = 'plusminus',
+    keypadLayout = 'row',
     guidedMode = true,
     freeModeDerive = false,
     initialSkipDerive = false,
@@ -475,6 +477,7 @@
         <DerivePracticeView
           initialFacts={[currentTask.fact]}
           {soundEnabled}
+          {keypadLayout}
           {guidedMode}
           embedded={true}
           onTaskCompleted={() => {}}
@@ -617,6 +620,7 @@
       <!-- Ziffernblock -->
       <div class="mt-3">
         <Keypad
+          layout={keypadLayout}
           disabled={feedbackState !== 'idle'}
           {canSubmit}
           {canDelete}

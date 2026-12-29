@@ -1,6 +1,6 @@
 <script lang="ts">
   import { AVAILABLE_AVATARS, type NewProfileOptionsV3 } from '../lib/storage';
-  import type { GameMode, PracticeOperation } from '../lib/types';
+  import type { GameMode, KeypadLayout, PracticeOperation } from '../lib/types';
   import { playKeyTap, playSuccessSound } from '../lib/audio';
   import { scrollLock } from '../lib/scrollLock';
   import ProfileSetupOptions from './ProfileSetupOptions.svelte';
@@ -32,6 +32,8 @@
   let timeFeedbackEnabled = $state(true);
   let practiceOperation = $state<PracticeOperation>(['base']);
   let freeWorldChoice = $state(false);
+  let keypadLayout = $state<KeypadLayout>('row');
+  let keypadLayoutTouched = $state(false);
   let initialized = $state(false);
   let submittedAttempt = $state(false);
 
@@ -50,6 +52,9 @@
 
   function handleSelectMode(mode: GameMode) {
     selectedMode = mode;
+    if (!keypadLayoutTouched) {
+      keypadLayout = mode === 'mult' ? 'pin' : 'row';
+    }
     playKeyTap(soundEnabled);
   }
 
@@ -68,6 +73,7 @@
       timeFeedbackEnabled,
       practiceOperation,
       freeWorldChoice,
+      keypadLayout,
     });
   }
 </script>
@@ -216,10 +222,15 @@
         {timeFeedbackEnabled}
         {practiceOperation}
         {freeWorldChoice}
+        {keypadLayout}
         {soundEnabled}
         onChangeTimeFeedback={(v) => (timeFeedbackEnabled = v)}
         onChangeOperation={(op) => (practiceOperation = op)}
         onChangeFreeWorldChoice={(v) => (freeWorldChoice = v)}
+        onChangeKeypadLayout={(layout) => {
+          keypadLayout = layout;
+          keypadLayoutTouched = true;
+        }}
       />
     </div>
 

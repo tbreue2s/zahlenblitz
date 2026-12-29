@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { hapticError, hapticSuccess, hapticTap } from '../lib/haptics';
+  import { generateParentalGateChallenge, type GateChallenge } from '../lib/parentalGate';
   import { scrollLock } from '../lib/scrollLock';
 
   interface Props {
@@ -17,27 +18,7 @@
     onCancel,
   }: Props = $props();
 
-  interface GateChallenge {
-    question: string;
-    task: string;
-    solution: number;
-  }
-
-  function generateChallenge(): GateChallenge {
-    // Zweistellige Multiplikationsaufgabe für Erwachsene (z. B. 17 · 4 = 68)
-    // Grundschüler bis Klasse 3 beherrschen nur das 1x1 bis 10x10.
-    const tensList = [14, 16, 17, 18, 19, 23, 24, 26, 27];
-    const multList = [3, 4, 6, 7];
-    const a = tensList[Math.floor(Math.random() * tensList.length)];
-    const b = multList[Math.floor(Math.random() * multList.length)];
-    return {
-      question: 'Nur für Erwachsene: Löse die Rechenaufgabe:',
-      task: `${a} · ${b} =`,
-      solution: a * b,
-    };
-  }
-
-  let challenge = $state<GateChallenge>(generateChallenge());
+  let challenge = $state<GateChallenge>(generateParentalGateChallenge());
   let inputDigits = $state('');
   let errorMessage = $state<string | null>(null);
 
@@ -63,9 +44,9 @@
       onSuccess();
     } else {
       hapticError();
-      errorMessage = 'Das war leider nicht richtig. Bitte versuche die neue Aufgabe:';
+      errorMessage = 'Das war leider nicht richtig. Bitte versuche die neue Zahl:';
       inputDigits = '';
-      challenge = generateChallenge();
+      challenge = generateParentalGateChallenge();
     }
   }
 
@@ -140,8 +121,8 @@
       <span class="text-xs text-indigo-700 dark:text-indigo-300 font-bold block">
         {challenge.question}
       </span>
-      <div class="text-xl sm:text-2xl font-black text-indigo-950 dark:text-indigo-100 py-1 tracking-wide">
-        {challenge.task} ?
+      <div class="text-lg sm:text-xl font-black text-indigo-950 dark:text-indigo-100 py-1 leading-snug tracking-normal break-words">
+        {#each challenge.parts as part, idx}{#if idx > 0}<wbr />{/if}{part}{/each}
       </div>
     </div>
 

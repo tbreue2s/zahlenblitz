@@ -13,7 +13,7 @@
     getMontessoriColor,
     type DeriveEvaluationResult,
   } from '../lib/montessori';
-  import type { FactFamily } from '../lib/types';
+  import type { FactFamily, KeypadLayout } from '../lib/types';
   import Keypad from './Keypad.svelte';
   import LandscapeMotivator from './LandscapeMotivator.svelte';
   import MontessoriBeads from './MontessoriBeads.svelte';
@@ -27,6 +27,7 @@
   interface Props {
     initialFacts: FactFamily[];
     soundEnabled: boolean;
+    keypadLayout?: KeypadLayout;
     guidedMode?: boolean;
     embedded?: boolean;
     onToggleSound?: () => void;
@@ -41,6 +42,7 @@
   let {
     initialFacts,
     soundEnabled,
+    keypadLayout = 'row',
     guidedMode = false,
     embedded = false,
     onToggleSound,
@@ -709,6 +711,7 @@
       <!-- Ziffernblock -->
       <div class="mt-3">
         <Keypad
+          layout={keypadLayout}
           disabled={isInputLocked}
           {canSubmit}
           {canDelete}

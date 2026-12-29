@@ -30,6 +30,7 @@
   import type {
     FactFamily,
     GameMode,
+    KeypadLayout,
     PracticeOperation,
     PracticeWorldScope,
     UserProfileV3,
@@ -538,6 +539,8 @@
     const timeFeedbackEnabled = options?.timeFeedbackEnabled ?? true;
     const practiceOperation = options?.practiceOperation ?? ['base'];
     const practiceWorldScope: PracticeWorldScope = freeWorldChoice ? 'all' : 1;
+    const keypadLayout: KeypadLayout =
+      options?.keypadLayout ?? (mode === 'mult' ? 'pin' : 'row');
 
     updateActiveProfile((prof) => ({
       ...prof,
@@ -546,6 +549,7 @@
       defaultAvatar: avatar,
       activeBadge: undefined,
       activeGameMode: mode,
+      keypadLayout,
       freeWorldChoice,
       multStats: {
         ...prof.multStats,
@@ -598,6 +602,13 @@
   function handleSwitchProfileGameMode(profileId: string, nextMode: GameMode) {
     const next = profiles.map((p) =>
       p.id === profileId ? { ...p, activeGameMode: nextMode } : p
+    );
+    persistAll(next, activeProfileId);
+  }
+
+  function handleSetProfileKeypadLayout(profileId: string, keypadLayout: KeypadLayout) {
+    const next = profiles.map((p) =>
+      p.id === profileId ? { ...p, keypadLayout } : p
     );
     persistAll(next, activeProfileId);
   }
@@ -689,6 +700,7 @@
         initialQueue={activeSessionQueue}
         soundEnabled={stats.soundEnabled}
         {gameMode}
+        keypadLayout={activeProfile.keypadLayout ?? (gameMode === 'mult' ? 'pin' : 'row')}
         guidedMode={!isFreeMode}
         {freeModeDerive}
         initialSkipDerive={skipNextInitialDerive}
@@ -712,6 +724,7 @@
       <DerivePracticeView
         initialFacts={activeDeriveFacts}
         soundEnabled={stats.soundEnabled}
+        keypadLayout={activeProfile.keypadLayout ?? (gameMode === 'mult' ? 'pin' : 'row')}
         onToggleSound={handleToggleSound}
         onTaskCompleted={handleDeriveTaskCompleted}
         onSkipToDirect={() => {
@@ -738,6 +751,7 @@
       {facts}
       currentHighscore={stats.blitzHighscore ?? 0}
       soundEnabled={stats.soundEnabled}
+      keypadLayout={activeProfile.keypadLayout ?? (gameMode === 'mult' ? 'pin' : 'row')}
       onToggleSound={handleToggleSound}
       freeWorldChoice={isFreeMode}
       {practiceOperation}
@@ -763,6 +777,7 @@
       onToggleGuidedGapAndInverse={handleSetProfileGuidedGapAndInverse}
       onToggleTrackProgress={handleToggleTrackProgress}
       onToggleTimeFeedback={handleSetProfileTimeFeedback}
+      onChangeKeypadLayout={handleSetProfileKeypadLayout}
       onSelectProfile={handleSelectProfile}
       onCreateProfile={handleCreateProfile}
       onUpdateProfile={handleUpdateProfile}

@@ -1,4 +1,5 @@
 export type GameMode = 'mult' | 'plusminus';
+export type KeypadLayout = 'row' | 'pin';
 
 export type OperationKind = 'base' | 'inverse' | 'gap';
 export type PracticeOperation = 'base' | 'inverse' | 'mix' | 'gap' | OperationKind[];
@@ -109,6 +110,7 @@ export interface UserProfileV3 {
   avatar: string;
   defaultAvatar?: string;         // Standard-Profilbild (beim Anlegen oder in den Einstellungen gewählt)
   activeGameMode: GameMode;
+  keypadLayout?: KeypadLayout;
   freeWorldChoice?: boolean;
   trackProgress?: boolean;        // Standard: true; false = Fortschritt eingefroren & nicht sichtbar
   isDefault?: boolean;

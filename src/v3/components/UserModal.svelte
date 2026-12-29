@@ -9,7 +9,7 @@
   } from '../lib/storage';
   import { themeManager } from '../../lib/theme.svelte';
   import { scrollLock } from '../lib/scrollLock';
-  import type { GameMode, PracticeOperation, UserProfileV3 } from '../lib/types';
+  import type { GameMode, KeypadLayout, PracticeOperation, UserProfileV3 } from '../lib/types';
   import ProfileSetupOptions from './ProfileSetupOptions.svelte';
 
   interface Props {
@@ -32,6 +32,7 @@
     onToggleGuidedGapAndInverse?: (profileId: string, enabled: boolean) => void;
     onToggleTrackProgress?: (profileId: string, trackProgress: boolean) => void;
     onToggleTimeFeedback?: (profileId: string, enabled: boolean) => void;
+    onChangeKeypadLayout?: (profileId: string, layout: KeypadLayout) => void;
     onClose: () => void;
   }
 
@@ -49,6 +50,7 @@
     onToggleGuidedGapAndInverse,
     onToggleTrackProgress,
     onToggleTimeFeedback,
+    onChangeKeypadLayout,
     onClose,
   }: Props = $props();
 
@@ -66,6 +68,8 @@
   let newTimeFeedback = $state(true);
   let newPracticeOp = $state<PracticeOperation>(['base']);
   let newFreeWorldChoice = $state(false);
+  let newKeypadLayout = $state<KeypadLayout>('row');
+  let newKeypadLayoutTouched = $state(false);
 
   let editingProfileId = $state<string | null>(null);
   let editNameInput = $state('');
@@ -91,6 +95,8 @@
     newTimeFeedback = true;
     newPracticeOp = ['base'];
     newFreeWorldChoice = false;
+    newKeypadLayout = 'row';
+    newKeypadLayoutTouched = false;
     showCreateModal = true;
   }
 
@@ -100,6 +106,7 @@
       timeFeedbackEnabled: newTimeFeedback,
       practiceOperation: newPracticeOp,
       freeWorldChoice: newFreeWorldChoice,
+      keypadLayout: newKeypadLayout,
     });
     newName = '';
     showCreateModal = false;
@@ -480,6 +487,7 @@
 {#if optionsProfile}
   {@const isCurrent = optionsProfile.id === activeProfileId}
   {@const profTimeFeedback = (optionsProfile.activeGameMode === 'mult' ? optionsProfile.multStats.timeFeedbackEnabled : optionsProfile.plusMinusStats.timeFeedbackEnabled) ?? true}
+  {@const profKeypadLayout = optionsProfile.keypadLayout ?? ((optionsProfile.activeGameMode ?? 'mult') === 'mult' ? 'pin' : 'row')}
   {@const profGuidedGapAndInverse = (optionsProfile.activeGameMode === 'mult' ? optionsProfile.multStats.guidedIncludeGapAndInverse : optionsProfile.plusMinusStats.guidedIncludeGapAndInverse) ?? false}
   <div
     use:scrollLock
@@ -749,6 +757,42 @@
             </button>
           </div>
         </div>
+
+        <!-- Eingabe-Tastenfeld (Zahlenstrahl vs. PIN-Nummernblock) -->
+        <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200/60 dark:border-slate-700/60">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm" aria-hidden="true">⌨️</span>
+            <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200">
+              Tastenfeld
+            </span>
+          </div>
+          <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40 shrink-0">
+            <button
+              type="button"
+              onclick={() => onChangeKeypadLayout?.(optionsProfile.id, 'row')}
+              aria-pressed={profKeypadLayout === 'row'}
+              class="px-2 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+                profKeypadLayout === 'row'
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }"
+            >
+              Zahlenstrahl
+            </button>
+            <button
+              type="button"
+              onclick={() => onChangeKeypadLayout?.(optionsProfile.id, 'pin')}
+              aria-pressed={profKeypadLayout === 'pin'}
+              class="px-2 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+                profKeypadLayout === 'pin'
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }"
+            >
+              Nummernblock
+            </button>
+          </div>
+        </div>
       </div>
 
       <button
@@ -928,7 +972,10 @@
       <div class="flex gap-1.5 p-1 bg-slate-200/70 dark:bg-slate-700/60 rounded-xl text-[11px] font-bold">
         <button
           type="button"
-          onclick={() => (newPlayerMode = 'plusminus')}
+          onclick={() => {
+            newPlayerMode = 'plusminus';
+            if (!newKeypadLayoutTouched) newKeypadLayout = 'row';
+          }}
           class="flex-1 py-1.5 px-2 rounded-lg text-center transition cursor-pointer border-none {
             newPlayerMode === 'plusminus'
               ? 'bg-indigo-600 text-white shadow-2xs'
@@ -939,7 +986,10 @@
         </button>
         <button
           type="button"
-          onclick={() => (newPlayerMode = 'mult')}
+          onclick={() => {
+            newPlayerMode = 'mult';
+            if (!newKeypadLayoutTouched) newKeypadLayout = 'pin';
+          }}
           class="flex-1 py-1.5 px-2 rounded-lg text-center transition cursor-pointer border-none {
             newPlayerMode === 'mult'
               ? 'bg-indigo-600 text-white shadow-2xs'
@@ -948,6 +998,43 @@
         >
           ✖️ 1x1 Meister (2./3. Kl.)
         </button>
+      </div>
+      <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+        <span class="text-[11px] font-extrabold text-slate-700 dark:text-slate-200">
+          ⌨️ Tastenfeld
+        </span>
+        <div class="inline-flex rounded-lg p-0.5 bg-slate-200/70 dark:bg-slate-700/60 border border-slate-300/40 dark:border-slate-600/40 shrink-0">
+          <button
+            type="button"
+            onclick={() => {
+              newKeypadLayout = 'row';
+              newKeypadLayoutTouched = true;
+            }}
+            aria-pressed={newKeypadLayout === 'row'}
+            class="px-2 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+              newKeypadLayout === 'row'
+                ? 'bg-indigo-600 text-white shadow-2xs'
+                : 'bg-transparent text-slate-600 dark:text-slate-300'
+            }"
+          >
+            Zahlenstrahl
+          </button>
+          <button
+            type="button"
+            onclick={() => {
+              newKeypadLayout = 'pin';
+              newKeypadLayoutTouched = true;
+            }}
+            aria-pressed={newKeypadLayout === 'pin'}
+            class="px-2 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer border-none {
+              newKeypadLayout === 'pin'
+                ? 'bg-indigo-600 text-white shadow-2xs'
+                : 'bg-transparent text-slate-600 dark:text-slate-300'
+            }"
+          >
+            Nummernblock
+          </button>
+        </div>
       </div>
       <div class="flex gap-2 pt-1">
         <button

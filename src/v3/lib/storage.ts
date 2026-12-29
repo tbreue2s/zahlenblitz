@@ -19,6 +19,7 @@ import {
 import type {
   FactFamily,
   GameMode,
+  KeypadLayout,
   PracticeOperation,
   PracticeWorldScope,
   TaskVariant,
@@ -177,6 +178,7 @@ export interface NewProfileOptionsV3 {
   timeFeedbackEnabled?: boolean;
   practiceOperation?: PracticeOperation;
   freeWorldChoice?: boolean;
+  keypadLayout?: KeypadLayout;
 }
 
 export function createNewProfileV3(
@@ -190,6 +192,8 @@ export function createNewProfileV3(
   const timeFeedbackEnabled = options?.timeFeedbackEnabled ?? true;
   const practiceOperation: PracticeOperation = options?.practiceOperation ?? ['base'];
   const practiceWorldScope = freeWorldChoice ? ('all' as const) : (1 as const);
+  const keypadLayout: KeypadLayout =
+    options?.keypadLayout ?? (activeGameMode === 'mult' ? 'pin' : 'row');
 
   return {
     id,
@@ -197,6 +201,7 @@ export function createNewProfileV3(
     avatar,
     defaultAvatar: avatar,
     activeGameMode,
+    keypadLayout,
     freeWorldChoice,
     createdAt: Date.now(),
     multStats: {
@@ -264,6 +269,8 @@ export function loadV3ProfilesAndActiveId(): {
           parsed.map((p) => ({
             ...p,
             defaultAvatar: getProfileDefaultAvatar(p),
+            keypadLayout:
+              p.keypadLayout ?? ((p.activeGameMode ?? 'mult') === 'mult' ? 'pin' : 'row'),
             unlockedStickers: p.unlockedStickers ?? [],
             multStats: {
               ...p.multStats,
