@@ -495,10 +495,10 @@
         />
       {/key}
     {:else}
-    <div class={keypadLayout === 'pin' ? 'grid grid-cols-[minmax(0,1fr)_156px] sm:grid-cols-[minmax(0,1fr)_220px] md:grid-cols-[minmax(0,1fr)_250px] items-center gap-2.5 sm:gap-4' : 'space-y-3 sm:space-y-4'}>
+    <div class={keypadLayout === 'pin' ? 'grid grid-cols-1 landscape:grid-cols-[minmax(0,1.2fr)_minmax(180px,0.8fr)] items-center gap-3 sm:gap-4 landscape:gap-4' : 'space-y-3 sm:space-y-4'}>
       <!-- Große Aufgabenkarte -->
       <div
-        class="bg-white dark:bg-[#1c1c1e] rounded-3xl {keypadLayout === 'pin' ? 'p-3.5 sm:p-6' : 'p-5 sm:p-6'} {keypadLayout === 'pin' && feedbackState === 'wrong' ? 'col-span-full' : ''} border-2 shadow-sm text-center relative transition-all duration-200 {
+        class="bg-white dark:bg-[#1c1c1e] rounded-3xl p-5 sm:p-6 {keypadLayout === 'pin' && feedbackState === 'wrong' ? 'col-span-full' : ''} border-2 shadow-sm text-center relative transition-all duration-200 {
           feedbackState === 'correct' || feedbackState === 'retry_correct'
             ? 'border-emerald-500 bg-emerald-50/20 dark:bg-emerald-950/20'
             : feedbackState === 'wrong'
@@ -575,7 +575,7 @@
           </div>
         {:else}
           <!-- 2. REGULÄRE EINGABE & ERFOLGS-ANSICHT -->
-          <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 {keypadLayout === 'pin' ? 'text-2xl sm:text-4xl' : 'text-3xl sm:text-4xl'} font-black text-slate-900 dark:text-white my-3 sm:my-4 select-none">
+          <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 text-3xl sm:text-4xl font-black text-slate-900 dark:text-white my-3 sm:my-4 select-none">
             {#if equationParts.left}
               <span>{equationParts.left}</span>
             {/if}
@@ -583,7 +583,7 @@
             <div
               bind:this={inputBoxEl}
               tabindex="-1"
-              class="{keypadLayout === 'pin' ? 'min-w-12 sm:min-w-16 px-2.5 sm:px-3' : 'min-w-16 px-3'} py-1 rounded-2xl border-2 text-center transition-all focus:outline-hidden focus:ring-2 focus:ring-indigo-400/50 {
+              class="min-w-16 px-3 py-1 rounded-2xl border-2 text-center transition-all focus:outline-hidden focus:ring-2 focus:ring-indigo-400/50 {
                 feedbackState === 'correct' || feedbackState === 'retry_correct'
                   ? 'border-emerald-500 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300'
                   : 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/40 text-slate-900 dark:text-white'
@@ -618,7 +618,7 @@
       </div>
 
       <!-- Ziffernblock -->
-      <div class={keypadLayout === 'pin' ? (feedbackState === 'wrong' ? 'col-span-full max-w-[250px] mx-auto w-full' : 'w-full') : 'mt-3'}>
+      <div class={keypadLayout === 'pin' ? (feedbackState === 'wrong' ? 'col-span-full max-w-[280px] sm:max-w-[340px] mx-auto w-full' : 'max-w-[280px] sm:max-w-[340px] landscape:max-w-none mx-auto w-full') : 'mt-3'}>
         <Keypad
           layout={keypadLayout}
           disabled={feedbackState !== 'idle'}

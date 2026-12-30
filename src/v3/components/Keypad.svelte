@@ -84,8 +84,8 @@
 </script>
 
 {#if layout === 'pin'}
-  <div class="w-full select-none" role="group" aria-label="Ziffernblock (PIN-Format)">
-    <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+  <div class="pin-keypad w-full select-none" role="group" aria-label="Ziffernblock (PIN-Format)">
+    <div class="grid grid-cols-3 gap-1.5 sm:gap-2 landscape:md:gap-2.5">
       {#each pinDigits as d (d)}
         <button
           type="button"
@@ -252,6 +252,17 @@
 
     .digit-btn {
       font-size: 1.7rem;
+    }
+  }
+
+  @media (orientation: landscape) and (min-width: 768px) and (min-height: 550px) {
+    .pin-keypad .key-btn {
+      min-height: 82px;
+      border-radius: 18px;
+    }
+
+    .pin-keypad .digit-btn {
+      font-size: 2rem;
     }
   }
 

@@ -463,7 +463,7 @@
       </div>
     {/if}
 
-    <div class={keypadLayout === 'pin' ? 'grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_220px] md:grid-cols-[minmax(0,1fr)_250px] items-center gap-3 sm:gap-4' : 'space-y-3 sm:space-y-4'}>
+    <div class={keypadLayout === 'pin' ? 'grid grid-cols-1 landscape:grid-cols-[minmax(0,1.2fr)_minmax(180px,0.8fr)] items-center gap-3 sm:gap-4' : 'space-y-3 sm:space-y-4'}>
       <!-- Aufgabenkarte -->
       <div
         class="bg-white dark:bg-[#1c1c1e] rounded-3xl p-4 sm:p-5 border-2 shadow-sm text-center space-y-3 transition-all duration-200 {
@@ -709,7 +709,7 @@
       </div>
 
       <!-- Ziffernblock -->
-      <div class={keypadLayout === 'pin' ? 'max-w-[260px] sm:max-w-none mx-auto w-full' : 'mt-3'}>
+      <div class={keypadLayout === 'pin' ? 'max-w-[280px] sm:max-w-[340px] landscape:max-w-none mx-auto w-full' : 'mt-3'}>
         <Keypad
           layout={keypadLayout}
           disabled={isInputLocked}
